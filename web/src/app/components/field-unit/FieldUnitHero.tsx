@@ -100,11 +100,11 @@ export function FieldUnitHero() {
               }}
             >
               <Image
-                src="/assets/intro-day.jpg"
+                src="/assets/unit-field-portrait.jpg"
                 alt="Sitepulse field unit deployed on a remote site"
                 fill
                 sizes="(max-width: 1024px) 100vw, 480px"
-                className="object-cover object-[55%_50%]"
+                className="object-cover object-center"
                 priority
               />
 

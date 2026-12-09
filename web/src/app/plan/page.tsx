@@ -34,8 +34,8 @@ export default function PlanPage() {
           </div>
 
           <h1
-            className="display-x mt-5 leading-[.95] max-w-[1000px]"
-            style={{ fontSize: "clamp(34px, 5vw, 64px)" }}
+            className="display-x mt-5 leading-[1.08] max-w-[1000px]"
+            style={{ fontSize: "clamp(34px, 5vw, 64px)", letterSpacing: "-0.025em" }}
           >
             Drop a pin.
             <br />

@@ -35,13 +35,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    images: ["/assets/hero-lifestyle2.png"],
+    images: ["/assets/og-field.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
-    images: ["/assets/hero-lifestyle2.png"],
+    images: ["/assets/og-field.jpg"],
   },
 };
 

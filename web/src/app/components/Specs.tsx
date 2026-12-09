@@ -76,8 +76,8 @@ export function Specs() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/intro-day.jpg"
-                alt="Sitepulse hybrid power station on a runway test stand, 3/4 view"
+                src="/assets/unit-studio-angle.jpg"
+                alt="Sitepulse hybrid power station, 3/4 view showing the fan panel and outlet face"
                 className="absolute inset-0 w-full h-full object-cover"
               />
               <div className="absolute bottom-3 right-3 mono text-[10px] tracking-[.18em] uppercase text-zinc-500">
