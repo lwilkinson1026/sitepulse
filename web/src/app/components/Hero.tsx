@@ -54,12 +54,13 @@ function HeroProductImage() {
   return (
     <div className="relative">
       <div
-        className="aspect-[21/9] relative overflow-hidden border"
+        className="aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9] relative overflow-hidden border"
         style={{ borderColor: "var(--line-strong)", background: "#000" }}
       >
         <AmbientVideo
-          src="/assets/hero.mp4"
-          poster="/assets/hero-lifestyle2.png"
+          src="/assets/hero-field.mp4"
+          poster="/assets/hero-field-poster.jpg"
+          sound
           label="Sitepulse hybrid power station in field operation"
           className="absolute inset-0 w-full h-full object-cover"
         />
@@ -72,7 +73,7 @@ function HeroProductImage() {
         />
 
         {/* TOP-LEFT: unit identity */}
-        <div className="absolute top-6 left-6 mono text-[10px] tracking-[.22em] text-zinc-300 uppercase">
+        <div className="absolute top-4 left-4 sm:top-6 sm:left-6 mono text-[10px] tracking-[.22em] text-zinc-300 uppercase">
           <div>UNIT-001 · COEUR D&apos;ALENE, ID</div>
           <div className="mt-2 flex items-center gap-2">
             <span className="pulse-dot" />
@@ -81,7 +82,7 @@ function HeroProductImage() {
         </div>
 
         {/* TOP-RIGHT: meters */}
-        <div className="absolute top-6 right-6 w-[220px]">
+        <div className="hidden md:block absolute top-6 right-6 w-[220px]">
           <div className="mono text-[10px] tracking-[.18em] text-zinc-200 uppercase flex justify-between">
             <span>Battery SOC</span>
             <span className="text-[var(--hi)]">87%</span>
@@ -109,13 +110,13 @@ function HeroProductImage() {
         </div>
 
         {/* BOTTOM-LEFT: chassis spec */}
-        <div className="absolute bottom-6 left-6 mono text-[10px] tracking-[.22em] text-zinc-300 uppercase">
+        <div className="hidden md:block absolute bottom-6 left-6 mono text-[10px] tracking-[.22em] text-zinc-300 uppercase">
           <div>~90 LB DRY</div>
           <div className="mt-1">IP65 · −20°C TO +50°C</div>
         </div>
 
         {/* BOTTOM-RIGHT: service status */}
-        <div className="absolute bottom-6 right-6 mono text-[10px] tracking-[.22em] text-zinc-300 uppercase text-right">
+        <div className="hidden md:block absolute bottom-6 right-6 mono text-[10px] tracking-[.22em] text-zinc-300 uppercase text-right">
           <div className="text-zinc-100">CYCLE 2,418 / 6,000</div>
           <div className="mt-1">NEXT SVC: 2,082 H</div>
         </div>

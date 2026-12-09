@@ -113,8 +113,8 @@ export default async function FieldGuidePage({
                 style={{ borderColor: "var(--line-strong)" }}
               >
                 <Image
-                  src="/assets/intro-day.jpg"
-                  alt="Sitepulse hybrid power station on a runway test stand"
+                  src="/assets/unit-field-system.jpg"
+                  alt="Sitepulse hybrid power station in the field with its solar panel and fuel caddy"
                   fill
                   sizes="(max-width: 1024px) 100vw, 55vw"
                   className="object-cover"
