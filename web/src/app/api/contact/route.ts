@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
       at: new Date().toISOString(),
     });
     if (eventId) {
-      void sendContactLead(req, { eventId, email, name, clickIds });
+      void sendContactLead(req, { eventId, email, name, clickIds, body });
     }
     return NextResponse.json({ ok: true });
   }
