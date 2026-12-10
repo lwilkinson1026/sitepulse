@@ -88,6 +88,9 @@ export function FieldUnitFooter() {
               <Link href="/contact" className="ulink mono text-[12px] no-underline">
                 TALK TO AN ENGINEER
               </Link>
+              <Link href="/privacy" className="ulink text-[13px] no-underline">
+                Privacy
+              </Link>
               <span className="mono text-[12px] text-[var(--mute)]">
                 COEUR D&apos;ALENE, ID
               </span>

@@ -6,6 +6,7 @@ import {
   clickIdsFromRequest,
   clientIpFromRequest,
   clientUserAgentFromRequest,
+  eventSourceUrlFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
 import { PRODUCT } from "@/lib/tracking";
@@ -29,6 +30,8 @@ type ContactBody = {
   event_id?: unknown;
   fbp?: unknown;
   fbc?: unknown;
+  fbclid?: unknown;
+  event_source_url?: unknown;
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -87,7 +90,7 @@ export async function POST(req: NextRequest) {
       at: new Date().toISOString(),
     });
     if (eventId) {
-      void sendContactLead(req, { eventId, email, name, clickIds });
+      void sendContactLead(req, { eventId, email, name, clickIds, body });
     }
     return NextResponse.json({ ok: true });
   }
@@ -144,7 +147,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (eventId) {
-    void sendContactLead(req, { eventId, email, name, clickIds });
+    void sendContactLead(req, { eventId, email, name, clickIds, body });
   }
 
   return NextResponse.json({ ok: true });
@@ -157,17 +160,19 @@ async function sendContactLead(
     email: string;
     name: string;
     clickIds: ReturnType<typeof clickIdsFromRequest>;
+    body: ContactBody;
   },
 ) {
   await sendMetaCapiEvent({
     eventName: "Lead",
     eventId: opts.eventId,
-    eventSourceUrl: `${req.headers.get("origin") ?? req.nextUrl.origin}/contact`,
+    eventSourceUrl: eventSourceUrlFromRequest(req, opts.body, "/contact"),
     user: {
       email: opts.email,
       firstName: opts.name.split(/\s+/)[0],
       fbp: opts.clickIds.fbp,
       fbc: opts.clickIds.fbc,
+      fbclid: typeof opts.body.fbclid === "string" ? opts.body.fbclid : undefined,
       clientIp: clientIpFromRequest(req),
       clientUserAgent: clientUserAgentFromRequest(req),
     },

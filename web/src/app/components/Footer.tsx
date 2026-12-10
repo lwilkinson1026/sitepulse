@@ -43,7 +43,7 @@ const COLUMNS: ReadonlyArray<Column> = [
       ["Careers", "/contact"],
       ["Press", "/contact"],
       ["Investors", "/contact"],
-      ["Privacy", "/contact"],
+      ["Privacy", "/privacy"],
     ],
   ],
 ];

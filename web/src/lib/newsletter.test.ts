@@ -5,6 +5,7 @@ import {
   DEFAULT_NEWSLETTER_DISCOUNT_CODE,
   isHoneypot,
   isNewsletterPopupExcluded,
+  isNewsletterPopupScrollOnly,
   isPopupDismissedAt,
   newsletterOffer,
   NEWSLETTER_POPUP_DELAY_MS,
@@ -190,6 +191,13 @@ test("newsletter popup is excluded on plan and contact", () => {
   assert.equal(isNewsletterPopupExcluded("/plan/confirmed"), true);
   assert.equal(isNewsletterPopupExcluded("/contact"), true);
   assert.equal(isNewsletterPopupExcluded("/contact?from=ad"), true);
+  assert.equal(isNewsletterPopupExcluded("/privacy"), true);
+});
+
+test("landing-page popup waits for scroll so it does not cover the lead form", () => {
+  assert.equal(isNewsletterPopupScrollOnly("/"), true);
+  assert.equal(isNewsletterPopupScrollOnly("/field-unit"), false);
+  assert.equal(isNewsletterPopupScrollOnly("/plan"), false);
 });
 
 test("popup dismiss TTL is about 14 days", () => {
