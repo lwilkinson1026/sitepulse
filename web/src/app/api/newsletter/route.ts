@@ -6,6 +6,7 @@ import {
   clickIdsFromRequest,
   clientIpFromRequest,
   clientUserAgentFromRequest,
+  eventSourceUrlFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
 import {
@@ -149,10 +150,8 @@ export async function POST(req: NextRequest) {
   const origin =
     req.headers.get("origin") ?? req.nextUrl.origin ?? "https://www.sitepulse.space";
   const attr = attributionFromRequest(req);
-  const clickIds = clickIdsFromRequest(
-    req,
-    body as { fbp?: unknown; fbc?: unknown },
-  );
+  const rec = body as Record<string, unknown>;
+  const clickIds = clickIdsFromRequest(req, rec);
   const attrLines = formatAttributionLines(attr);
   const offer = newsletterOffer();
   const resend = resendClient();
@@ -205,12 +204,17 @@ export async function POST(req: NextRequest) {
     void sendMetaCapiEvent({
       eventName: "Lead",
       eventId,
-      eventSourceUrl: `${origin}${source === "homepage" ? "/#updates" : "/"}`,
+      eventSourceUrl: eventSourceUrlFromRequest(
+        req,
+        rec,
+        source === "homepage" ? "/#updates" : "/",
+      ),
       user: {
         email,
         firstName: firstName || undefined,
         fbp: clickIds.fbp,
         fbc: clickIds.fbc,
+        fbclid: typeof rec.fbclid === "string" ? rec.fbclid : undefined,
         clientIp: clientIpFromRequest(req),
         clientUserAgent: clientUserAgentFromRequest(req),
       },

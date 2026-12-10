@@ -191,6 +191,7 @@ test("newsletter popup is excluded on plan and contact", () => {
   assert.equal(isNewsletterPopupExcluded("/plan/confirmed"), true);
   assert.equal(isNewsletterPopupExcluded("/contact"), true);
   assert.equal(isNewsletterPopupExcluded("/contact?from=ad"), true);
+  assert.equal(isNewsletterPopupExcluded("/privacy"), true);
 });
 
 test("landing-page popup waits for scroll so it does not cover the lead form", () => {

@@ -35,6 +35,7 @@ export type TrackOptions = {
   email?: string;
   phone?: string;
   firstName?: string;
+  zip?: string;
   content_name?: string;
   extra?: Record<string, unknown>;
   /** When false, skip the CAPI beacon (the matching API route will send it). */
@@ -152,9 +153,32 @@ function pixelParams(name: TrackEventName, opts: TrackOptions) {
   return params;
 }
 
+function pixelUserData(opts: TrackOptions): Record<string, string> | null {
+  const out: Record<string, string> = {};
+  if (opts.email) out.em = opts.email.trim().toLowerCase();
+  if (opts.phone) {
+    const digits = opts.phone.replace(/\D/g, "");
+    if (digits.length >= 10) out.ph = digits;
+  }
+  if (opts.firstName) {
+    const fn = opts.firstName.trim().toLowerCase().replace(/[^a-z]/g, "");
+    if (fn) out.fn = fn;
+  }
+  if (opts.zip) {
+    const zp = opts.zip.replace(/\D/g, "").slice(0, 5);
+    if (zp.length === 5) out.zp = zp;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function firePixel(name: TrackEventName, eventId: string, opts: TrackOptions) {
   if (!publicMetaPixelId()) return;
   ensureMetaPixel();
+  const user = pixelUserData(opts);
+  if (user) {
+    const id = publicMetaPixelId();
+    if (id) window.fbq?.("init", id, user);
+  }
   const params = pixelParams(name, opts);
   window.fbq?.("track", name, params, { eventID: eventId });
   debug("pixel", name, eventId, params);
@@ -187,37 +211,45 @@ function fireCapi(name: TrackEventName, eventId: string, opts: TrackOptions) {
   const body = JSON.stringify({
     event_name: name,
     event_id: eventId,
-    event_source_url: window.location.href,
+    event_source_url: ids.event_source_url || window.location.href,
     email: opts.email,
     phone: opts.phone,
     first_name: opts.firstName,
+    zip: opts.zip,
     fbp: ids.fbp,
     fbc: ids.fbc,
+    fbclid: ids.fbclid,
     custom_data: pixelParams(name, opts),
   });
 
-  try {
-    if (navigator.sendBeacon) {
-      const blob = new Blob([body], { type: "application/json" });
-      if (navigator.sendBeacon("/api/track/meta", blob)) {
-        debug("capi beacon", name, eventId);
-        return;
-      }
+  const beacon = () => {
+    try {
+      if (!navigator.sendBeacon) return false;
+      return navigator.sendBeacon(
+        "/api/track/meta",
+        new Blob([body], { type: "application/json" }),
+      );
+    } catch {
+      return false;
     }
-  } catch {
-    // Fall through to fetch.
-  }
+  };
 
-  void fetch("/api/track/meta", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body,
-    keepalive: true,
-    credentials: "same-origin",
-  }).catch(() => {
-    // Never surface tracking failures to the visitor.
-  });
-  debug("capi fetch", name, eventId);
+  // Prefer fetch so JSON + first-party cookies reach the proxy. sendBeacon
+  // is the unload fallback — Meta needs the same event_id the Pixel used.
+  try {
+    void fetch("/api/track/meta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+      credentials: "include",
+    }).catch(() => {
+      beacon();
+    });
+    debug("capi fetch", name, eventId);
+  } catch {
+    beacon();
+  }
 }
 
 export function track(name: TrackEventName, opts: TrackOptions = {}) {

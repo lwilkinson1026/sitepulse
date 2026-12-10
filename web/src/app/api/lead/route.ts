@@ -15,6 +15,7 @@ import {
   clickIdsFromRequest,
   clientIpFromRequest,
   clientUserAgentFromRequest,
+  eventSourceUrlFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
 import { notifyTeam } from "@/lib/notify";
@@ -47,14 +48,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, in_service_area: false });
   }
 
-  const origin =
-    req.headers.get("origin") ?? req.nextUrl.origin ?? "https://www.sitepulse.space";
+  const rec = body as Record<string, unknown>;
   const path = source === "plan" ? "/plan" : "/";
   const attr = attributionFromRequest(req);
-  const clickIds = clickIdsFromRequest(
-    req,
-    body as { fbp?: unknown; fbc?: unknown },
-  );
+  const clickIds = clickIdsFromRequest(req, rec);
   const attrLines = formatAttributionLines(attr);
   const analytics = toAnalyticsProps(attr);
   const inServiceArea = isInServiceAreaZip(zip);
@@ -65,6 +62,34 @@ export async function POST(req: NextRequest) {
   for (const key of TRACKING_PARAM_KEYS) {
     const value = analytics[key] || utm[key];
     if (value) utmLines.push([key, value]);
+  }
+
+  // CAPI first so event_time is close to the browser Pixel Lead (same event_id).
+  if (eventId) {
+    void sendMetaCapiEvent({
+      eventName: "Lead",
+      eventId,
+      eventSourceUrl: eventSourceUrlFromRequest(req, rec, path),
+      user: {
+        email: email || undefined,
+        phone: phone || undefined,
+        firstName: name.split(/\s+/)[0],
+        zip,
+        state: state ?? undefined,
+        fbp: clickIds.fbp,
+        fbc: clickIds.fbc,
+        fbclid: typeof rec.fbclid === "string" ? rec.fbclid : utm.fbclid,
+        clientIp: clientIpFromRequest(req),
+        clientUserAgent: clientUserAgentFromRequest(req),
+      },
+      custom: {
+        content_name: PRODUCT.content_name,
+        content_ids: PRODUCT.content_ids,
+        content_category: "availability",
+        value: PRODUCT.value_monthly,
+        currency: PRODUCT.currency,
+      },
+    });
   }
 
   await notifyTeam(
@@ -82,32 +107,6 @@ export async function POST(req: NextRequest) {
     ],
     replyTo,
   );
-
-  if (eventId) {
-    void sendMetaCapiEvent({
-      eventName: "Lead",
-      eventId,
-      eventSourceUrl: `${origin}${path}`,
-      user: {
-        email: email || undefined,
-        phone: phone || undefined,
-        firstName: name.split(/\s+/)[0],
-        zip,
-        state: state ?? undefined,
-        fbp: clickIds.fbp,
-        fbc: clickIds.fbc,
-        clientIp: clientIpFromRequest(req),
-        clientUserAgent: clientUserAgentFromRequest(req),
-      },
-      custom: {
-        content_name: PRODUCT.content_name,
-        content_ids: PRODUCT.content_ids,
-        content_category: "availability",
-        value: PRODUCT.value_monthly,
-        currency: PRODUCT.currency,
-      },
-    });
-  }
 
   return NextResponse.json({ ok: true, in_service_area: inServiceArea });
 }

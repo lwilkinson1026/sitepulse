@@ -249,7 +249,14 @@ export const NEWSLETTER_POPUP_SCROLL_RATIO = 0.3;
  */
 export function isNewsletterPopupExcluded(pathname: string): boolean {
   const path = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  return path === "/contact" || path.startsWith("/contact/") || path === "/plan" || path.startsWith("/plan/");
+  return (
+    path === "/contact" ||
+    path.startsWith("/contact/") ||
+    path === "/plan" ||
+    path.startsWith("/plan/") ||
+    path === "/privacy" ||
+    path.startsWith("/privacy/")
+  );
 }
 
 /**

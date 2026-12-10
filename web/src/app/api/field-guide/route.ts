@@ -11,6 +11,7 @@ import {
   clickIdsFromRequest,
   clientIpFromRequest,
   clientUserAgentFromRequest,
+  eventSourceUrlFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
 import { PRODUCT } from "@/lib/tracking";
@@ -39,6 +40,8 @@ type Body = {
   event_id?: unknown;
   fbp?: unknown;
   fbc?: unknown;
+  fbclid?: unknown;
+  event_source_url?: unknown;
 };
 
 /** Record the lead: email it if Resend is configured, otherwise log it. */
@@ -131,11 +134,12 @@ export async function POST(req: NextRequest) {
     void sendMetaCapiEvent({
       eventName: "Lead",
       eventId,
-      eventSourceUrl: `${req.headers.get("origin") ?? req.nextUrl.origin}/field-guide`,
+      eventSourceUrl: eventSourceUrlFromRequest(req, body, "/field-guide"),
       user: {
         email,
         fbp: clickIds.fbp,
         fbc: clickIds.fbc,
+        fbclid: typeof body.fbclid === "string" ? body.fbclid : undefined,
         clientIp: clientIpFromRequest(req),
         clientUserAgent: clientUserAgentFromRequest(req),
       },

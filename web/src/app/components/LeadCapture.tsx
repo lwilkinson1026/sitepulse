@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   toAnalyticsProps,
   TRACKING_PARAM_KEYS,
@@ -82,6 +83,7 @@ export function LeadCapture({ source }: { source: "landing" | "plan" }) {
         email: email || undefined,
         phone: phone || undefined,
         firstName: name,
+        zip: zipValue,
         extra: {
           lead_type: "availability",
           source,
@@ -226,6 +228,12 @@ export function LeadCapture({ source }: { source: "landing" | "plan" }) {
       >
         {status === "sending" ? "Checking…" : "Check availability"}
       </button>
+      <p className="mt-2 text-[11px] leading-[1.35] text-zinc-600">
+        We&apos;ll use this to contact you about availability.{" "}
+        <Link href="/privacy" className="text-zinc-500 underline hover:text-zinc-300">
+          Privacy
+        </Link>
+      </p>
     </form>
   );
 }

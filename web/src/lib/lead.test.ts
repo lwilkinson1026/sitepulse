@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
   isInServiceAreaZip,
@@ -38,6 +41,19 @@ test("copy never uses forbidden rental / deposit wording", () => {
   for (const re of FORBIDDEN) {
     assert.equal(re.test(copy), false, `matched ${re}`);
   }
+});
+
+test("privacy policy copy avoids forbidden wording", () => {
+  const privacy = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "../app/privacy/page.tsx"),
+    "utf8",
+  );
+  for (const re of FORBIDDEN) {
+    assert.equal(re.test(privacy), false, `matched ${re}`);
+  }
+  assert.match(privacy, /hello@sitepulse\.space/);
+  assert.match(privacy, /Meta lead ads/);
+  assert.match(privacy, /PostHog/);
 });
 
 test("normalizeZip accepts 5-digit and ZIP+4", () => {

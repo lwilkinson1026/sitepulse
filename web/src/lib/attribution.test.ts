@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buildFbc,
   buildFbp,
+  fbclidFromUrl,
   hasAdSource,
   mergeAttribution,
   parseAttribution,
@@ -106,6 +107,17 @@ test("buildFbp / sanitizeFbp / sanitizeFbc", () => {
     "fb.1.1700000000000.AbC-clid",
   );
   assert.equal(sanitizeFbc("fbclid-only"), undefined);
+});
+
+test("fbclidFromUrl reads query from a full URL, path, or bare string", () => {
+  assert.equal(
+    fbclidFromUrl("https://www.sitepulse.space/?utm_source=facebook&fbclid=IwAR123"),
+    "IwAR123",
+  );
+  assert.equal(fbclidFromUrl("/plan?fbclid=abc.def"), "abc.def");
+  assert.equal(fbclidFromUrl("fbclid=only"), "only");
+  assert.equal(fbclidFromUrl("https://www.sitepulse.space/plan"), undefined);
+  assert.equal(fbclidFromUrl(""), undefined);
 });
 
 test("resolveMetaClickIds prefers body, then cookies, then builds fbc from fbclid", () => {

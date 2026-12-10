@@ -4,6 +4,7 @@ import {
   clickIdsFromRequest,
   clientIpFromRequest,
   clientUserAgentFromRequest,
+  eventSourceUrlFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
 import { formatAttributionLines, toStripeMetadata } from "@/lib/attribution";
@@ -190,13 +191,14 @@ export async function POST(req: NextRequest) {
       void sendMetaCapiEvent({
         eventName: "InitiateCheckout",
         eventId,
-        eventSourceUrl: `${origin}/plan`,
+        eventSourceUrl: eventSourceUrlFromRequest(req, body, "/plan"),
         user: {
           email,
           phone,
           firstName: name.split(/\s+/)[0],
           fbp: clickIds.fbp,
           fbc: clickIds.fbc,
+          fbclid: typeof body.fbclid === "string" ? body.fbclid : undefined,
           clientIp,
           clientUserAgent,
         },
