@@ -252,6 +252,15 @@ export function isNewsletterPopupExcluded(pathname: string): boolean {
   return path === "/contact" || path.startsWith("/contact/") || path === "/plan" || path.startsWith("/plan/");
 }
 
+/**
+ * The landing-page first screen is an availability form. Don't cover it with
+ * the delayed signup sheet; still show the popup once they scroll.
+ */
+export function isNewsletterPopupScrollOnly(pathname: string): boolean {
+  const path = pathname.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  return path === "/";
+}
+
 export function parsePopupDismissedAt(raw: string | null | undefined): number | null {
   if (raw == null || raw === "") return null;
   const n = Number(raw);

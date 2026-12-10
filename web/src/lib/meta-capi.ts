@@ -15,6 +15,8 @@ export type MetaUserData = {
   email?: string;
   phone?: string;
   firstName?: string;
+  zip?: string;
+  state?: string;
   fbp?: string;
   fbc?: string;
   clientIp?: string;
@@ -58,6 +60,18 @@ function hashPhone(phone: string): string | undefined {
 function hashName(name: string): string | undefined {
   const normalized = name.trim().toLowerCase().replace(/[^a-z]/g, "");
   if (!normalized) return undefined;
+  return sha256Hex(normalized);
+}
+
+function hashZip(zip: string): string | undefined {
+  const digits = zip.replace(/\D/g, "").slice(0, 5);
+  if (digits.length !== 5) return undefined;
+  return sha256Hex(digits);
+}
+
+function hashState(state: string): string | undefined {
+  const normalized = state.trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (normalized.length !== 2) return undefined;
   return sha256Hex(normalized);
 }
 
@@ -131,6 +145,10 @@ export function userDataPayload(user: MetaUserData | undefined) {
     const hashed = hashName(user.firstName);
     if (hashed) out.fn = [hashed];
   }
+  const zp = user.zip ? hashZip(user.zip) : undefined;
+  if (zp) out.zp = [zp];
+  const st = user.state ? hashState(user.state) : undefined;
+  if (st) out.st = [st];
   const ids = resolveMetaClickIds({ bodyFbp: user.fbp, bodyFbc: user.fbc });
   if (ids.fbp) out.fbp = ids.fbp;
   if (ids.fbc) out.fbc = ids.fbc;

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   isNewsletterPopupExcluded,
+  isNewsletterPopupScrollOnly,
   isPopupDismissedAt,
   NEWSLETTER_POPUP_DELAY_MS,
   NEWSLETTER_POPUP_SCROLL_RATIO,
@@ -82,7 +83,13 @@ export function NewsletterPopup({ offer }: { offer: NewsletterOffer }) {
         window.innerHeight,
         document.documentElement.scrollHeight,
       );
-      if (shouldTriggerNewsletterPopup({ elapsedMs, scrollRatio: ratio })) {
+      const scrollOnly = isNewsletterPopupScrollOnly(pathname);
+      if (
+        shouldTriggerNewsletterPopup({
+          elapsedMs: scrollOnly ? 0 : elapsedMs,
+          scrollRatio: ratio,
+        })
+      ) {
         trigger();
       }
     };
@@ -95,7 +102,7 @@ export function NewsletterPopup({ offer }: { offer: NewsletterOffer }) {
       window.clearTimeout(timeoutId);
       window.removeEventListener("scroll", maybeTrigger);
     };
-  }, [ready, dismissed, excluded, triggered]);
+  }, [ready, dismissed, excluded, triggered, pathname]);
 
   useEffect(() => {
     if (!open) {

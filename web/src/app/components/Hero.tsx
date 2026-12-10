@@ -1,5 +1,12 @@
 import Link from "next/link";
+import {
+  LEAD_DESCRIPTION,
+  LEAD_LOCATION,
+  LEAD_OFFER,
+  LEAD_SERVICE_AREA,
+} from "@/lib/lead";
 import { AmbientVideo } from "./AmbientVideo";
+import { LeadCapture } from "./LeadCapture";
 
 type TickPos = {
   top?: number;
@@ -148,7 +155,6 @@ function HeroProductImage() {
 
 const HEADLINE = {
   eyebrow: "REMOTE HYBRID POWER · STARLINK MINI · TRUE HYBRID",
-  sub: "Power + Wi-Fi anywhere. $299/mo.",
 };
 
 const HERO_STATS: ReadonlyArray<readonly [string, string]> = [
@@ -160,11 +166,7 @@ const HERO_STATS: ReadonlyArray<readonly [string, string]> = [
 
 export function Hero() {
   return (
-    <section
-      id="top"
-      className="relative pt-[68px] overflow-hidden"
-      style={{ minHeight: "100vh" }}
-    >
+    <section id="top" className="relative pt-[68px] overflow-hidden">
       <div className="absolute inset-0 grid-bg" />
       <div className="stars" />
       <div
@@ -205,44 +207,70 @@ export function Hero() {
         }}
       />
 
-      <div className="relative max-w-[1440px] mx-auto px-8">
-        <div className="mt-12 flex items-center gap-3 mono text-[11px] tracking-[.18em] text-zinc-500 uppercase">
+      <div className="relative max-w-[1440px] mx-auto px-4 sm:px-8">
+        <div className="hidden lg:flex mt-12 items-center gap-3 mono text-[11px] tracking-[.18em] text-zinc-500 uppercase">
           <span className="pulse-dot" />
-          <span>NOW SHIPPING · FIRST 5 V1 UNITS · ID · OR · WA · MT</span>
+          <span>NOW SHIPPING · FIRST 5 V1 UNITS · {LEAD_SERVICE_AREA}</span>
         </div>
 
-        <div className="mt-10 mono text-[12px] tracking-[.22em] text-[var(--hi)] uppercase">
-          {HEADLINE.eyebrow}
+        <div className="lg:grid lg:grid-cols-12 lg:gap-10 lg:items-start pt-3 sm:pt-6 lg:pt-10">
+          <div className="lg:col-span-7">
+            <div className="flex items-center gap-2 mono text-[10px] sm:text-[11px] tracking-[.18em] text-zinc-500 uppercase">
+              <span className="pulse-dot" />
+              <span>
+                {LEAD_LOCATION} · {LEAD_SERVICE_AREA}
+              </span>
+            </div>
+
+            <h1
+              className="display-x mt-2 leading-[1.08] lg:hidden"
+              style={{ fontSize: "clamp(24px, 6.6vw, 36px)" }}
+            >
+              {LEAD_OFFER}
+            </h1>
+
+            <div className="hidden lg:block">
+              <div className="mono text-[12px] tracking-[.22em] text-[var(--hi)] uppercase">
+                {HEADLINE.eyebrow}
+              </div>
+              <h1
+                className="display-x mt-6 leading-[.92] max-w-[1100px]"
+                style={{ fontSize: "clamp(64px, 10vw, 144px)" }}
+              >
+                Silent for days.
+                <br />
+                <span style={{ color: "var(--hi)" }} className="text-glow">
+                  Online forever.
+                </span>
+              </h1>
+              <p className="mt-8 max-w-[640px] text-[17px] leading-[1.65] text-zinc-400">
+                {LEAD_OFFER}
+              </p>
+            </div>
+
+            <p className="mt-1.5 lg:mt-4 max-w-[640px] text-[12px] sm:text-[16px] leading-[1.35] sm:leading-[1.65] text-zinc-400">
+              {LEAD_DESCRIPTION}
+            </p>
+
+            <div className="hidden lg:flex mt-10 flex-wrap items-center gap-4">
+              <Link href="/plan" className="btn btn-cy">
+                GET ONE FOR $299/MO <span>→</span>
+              </Link>
+              <a href="#runs" className="btn btn-ghost">
+                SEE IT RUN
+              </a>
+              <span className="mono text-[11px] uppercase tracking-[.18em] text-zinc-500 ml-3">
+                Starlink Wi-Fi + power, $299/mo · Online in 48–72 hrs
+              </span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 mt-2.5 lg:mt-0">
+            <LeadCapture source="landing" />
+          </div>
         </div>
 
-        <h1
-          className="display-x mt-6 leading-[.92] max-w-[1100px]"
-          style={{ fontSize: "clamp(64px, 10vw, 144px)" }}
-        >
-          Silent for days.
-          <br />
-          <span style={{ color: "var(--hi)" }} className="text-glow">
-            Online forever.
-          </span>
-        </h1>
-
-        <p className="mt-10 max-w-[640px] text-[17px] leading-[1.65] text-zinc-400">
-          {HEADLINE.sub}
-        </p>
-
-        <div className="mt-10 flex flex-wrap items-center gap-4">
-          <Link href="/plan" className="btn btn-cy">
-            GET ONE FOR $299/MO <span>→</span>
-          </Link>
-          <a href="#runs" className="btn btn-ghost">
-            SEE IT RUN
-          </a>
-          <span className="mono text-[11px] uppercase tracking-[.18em] text-zinc-500 ml-3">
-            Starlink Wi-Fi + power, $299/mo · Online in 48–72 hrs
-          </span>
-        </div>
-
-        <div className="mt-20 relative">
+        <div className="mt-8 lg:mt-20 relative">
           <HeroProductImage />
           <CornerTicks />
         </div>

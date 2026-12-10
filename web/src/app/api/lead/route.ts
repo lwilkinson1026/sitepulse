@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  formatAttributionLines,
+  toAnalyticsProps,
+  TRACKING_PARAM_KEYS,
+} from "@/lib/attribution";
+import { isHoneypot } from "@/lib/newsletter";
+import {
+  isInServiceAreaZip,
+  parseLeadInput,
+  serviceStateForZip,
+} from "@/lib/lead";
+import {
+  attributionFromRequest,
+  clickIdsFromRequest,
+  clientIpFromRequest,
+  clientUserAgentFromRequest,
+  sendMetaCapiEvent,
+} from "@/lib/meta-capi";
+import { notifyTeam } from "@/lib/notify";
+import { PRODUCT } from "@/lib/tracking";
+
+export const runtime = "nodejs";
+
+/**
+ * Availability lead from the landing-page /plan first-screen form.
+ * Same capture path as contact / field-guide / newsletter: email the team
+ * via Resend (or log if unset) and fire Meta CAPI Lead with the browser event_id.
+ */
+export async function POST(req: NextRequest) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = parseLeadInput(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const { name, phone, email, zip, website, eventId, source, utm } = parsed.value;
+
+  // Silently accept-and-drop bot submissions so they don't learn anything.
+  if (isHoneypot(website)) {
+    return NextResponse.json({ ok: true, in_service_area: false });
+  }
+
+  const origin =
+    req.headers.get("origin") ?? req.nextUrl.origin ?? "https://www.sitepulse.space";
+  const path = source === "plan" ? "/plan" : "/";
+  const attr = attributionFromRequest(req);
+  const clickIds = clickIdsFromRequest(
+    req,
+    body as { fbp?: unknown; fbc?: unknown },
+  );
+  const attrLines = formatAttributionLines(attr);
+  const analytics = toAnalyticsProps(attr);
+  const inServiceArea = isInServiceAreaZip(zip);
+  const state = serviceStateForZip(zip);
+  const replyTo = email || undefined;
+
+  const utmLines: Array<readonly [string, string]> = [];
+  for (const key of TRACKING_PARAM_KEYS) {
+    const value = analytics[key] || utm[key];
+    if (value) utmLines.push([key, value]);
+  }
+
+  await notifyTeam(
+    "lead",
+    `Sitepulse availability — ${name} — ${zip}`,
+    [
+      ["Name", name],
+      ["Phone", phone || "(none)"],
+      ["Email", email || "(none)"],
+      ["ZIP", zip],
+      ["Service area", state ? `${state} (covered)` : "Outside ID · OR · WA · MT"],
+      ["Source", source],
+      ...attrLines,
+      ...utmLines,
+    ],
+    replyTo,
+  );
+
+  if (eventId) {
+    void sendMetaCapiEvent({
+      eventName: "Lead",
+      eventId,
+      eventSourceUrl: `${origin}${path}`,
+      user: {
+        email: email || undefined,
+        phone: phone || undefined,
+        firstName: name.split(/\s+/)[0],
+        zip,
+        state: state ?? undefined,
+        fbp: clickIds.fbp,
+        fbc: clickIds.fbc,
+        clientIp: clientIpFromRequest(req),
+        clientUserAgent: clientUserAgentFromRequest(req),
+      },
+      custom: {
+        content_name: PRODUCT.content_name,
+        content_ids: PRODUCT.content_ids,
+        content_category: "availability",
+        value: PRODUCT.value_monthly,
+        currency: PRODUCT.currency,
+      },
+    });
+  }
+
+  return NextResponse.json({ ok: true, in_service_area: inServiceArea });
+}
