@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { formatAttributionLines } from "@/lib/attribution";
+import { captureBrevoLead } from "@/lib/brevo";
 import {
   GUIDE_COOKIE,
   GUIDE_MAX_AGE,
@@ -123,6 +124,11 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+
+  captureBrevoLead({
+    email,
+    leadSource: "field-guide",
+  });
 
   // Never block the download on the notification path.
   await captureLead(email, company, attrLines);

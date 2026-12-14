@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { formatAttributionLines } from "@/lib/attribution";
+import { captureBrevoLead, joinUseCase } from "@/lib/brevo";
 import {
   attributionFromRequest,
   clickIdsFromRequest,
@@ -67,6 +68,13 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+
+  captureBrevoLead({
+    email,
+    name,
+    leadSource: "contact",
+    useCase: joinUseCase(topic, message),
+  });
 
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO_EMAIL;
