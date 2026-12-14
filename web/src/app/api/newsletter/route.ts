@@ -9,6 +9,7 @@ import {
   eventSourceUrlFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
+import { brevoNewsletterListId, captureBrevoLead } from "@/lib/brevo";
 import {
   isHoneypot,
   newsletterOffer,
@@ -146,6 +147,13 @@ export async function POST(req: NextRequest) {
   if (isHoneypot(website)) {
     return NextResponse.json({ ok: true });
   }
+
+  captureBrevoLead({
+    email,
+    firstName,
+    leadSource: "newsletter",
+    listId: brevoNewsletterListId(),
+  });
 
   const origin =
     req.headers.get("origin") ?? req.nextUrl.origin ?? "https://www.sitepulse.space";
