@@ -86,6 +86,29 @@ export function buildFbc(fbclid: string, ts: number = Date.now()): string {
   return `fb.1.${ts}.${fbclid}`;
 }
 
+/** Pull `fbclid` out of a full URL, a path+query, or a bare query string. */
+export function fbclidFromUrl(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  const raw = url.trim();
+  if (!raw) return undefined;
+  try {
+    const parsed = raw.includes("://")
+      ? new URL(raw)
+      : new URL(raw, "https://www.sitepulse.space");
+    const value = parsed.searchParams.get("fbclid")?.trim();
+    if (value) return value.slice(0, 500);
+  } catch {
+    // Fall through to query-string parse.
+  }
+  const query = raw.includes("?") ? raw.slice(raw.indexOf("?") + 1) : raw;
+  try {
+    const value = new URLSearchParams(query).get("fbclid")?.trim();
+    return value ? value.slice(0, 500) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Prefer the Pixel cookies / request body, then a stored click cookie, then
  * construct `fbc` from `fbclid` when the landing URL had one and `_fbc` is

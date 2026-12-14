@@ -5,6 +5,7 @@ import {
   ATTR_MAX_AGE_SEC,
   ATTR_STORAGE_KEY,
   buildFbp,
+  fbclidFromUrl,
   mergeAttribution,
   parseAttribution,
   resolveMetaClickIds,
@@ -28,10 +29,25 @@ function readCookie(name: string): string | undefined {
   return undefined;
 }
 
-function writeCookie(name: string, value: string, maxAgeSec: number) {
+function writeCookie(
+  name: string,
+  value: string,
+  maxAgeSec: number,
+  urlEncode = true,
+) {
   if (typeof document === "undefined") return;
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeSec}; SameSite=Lax${secure}`;
+  const encoded = urlEncode ? encodeURIComponent(value) : value;
+  document.cookie = `${name}=${encoded}; Path=/; Max-Age=${maxAgeSec}; SameSite=Lax${secure}`;
+}
+
+function fbclidFromLocation(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (
+    new URLSearchParams(window.location.search).get("fbclid")?.trim() ||
+    fbclidFromUrl(document.referrer) ||
+    undefined
+  );
 }
 
 function readStorage(key: string): string | undefined {
@@ -108,26 +124,48 @@ export function ensureMetaClickIds(
   const fbp = sanitizeFbp(cookieFbp) || sanitizeFbp(cachedFbp) || buildFbp(now);
   cachedFbp = fbp;
   if (!sanitizeFbp(cookieFbp)) {
-    writeCookie("_fbp", fbp, ATTR_MAX_AGE_SEC);
+    // Match the Pixel's unencoded `_fbp` / `_fbc` format.
+    writeCookie("_fbp", fbp, ATTR_MAX_AGE_SEC, false);
   }
 
+  const urlFbclid = fbclidFromLocation();
   const fbc = resolveMetaClickIds({
     cookieFbc,
-    storedFbc: cachedFbc || attr?.last.fbc,
-    fbclid: attr?.last.fbclid,
+    storedFbc: cachedFbc || attr?.last.fbc || attr?.first.fbc,
+    fbclid: urlFbclid || attr?.last.fbclid || attr?.first.fbclid,
     now,
   }).fbc;
   if (fbc) {
     cachedFbc = fbc;
-    if (!sanitizeFbc(cookieFbc)) writeCookie("_fbc", fbc, ATTR_MAX_AGE_SEC);
+    if (!sanitizeFbc(cookieFbc)) writeCookie("_fbc", fbc, ATTR_MAX_AGE_SEC, false);
   }
 
   return { fbp, fbc };
 }
 
-/** Values to attach to conversion API POSTs so the server doesn't rely on cookies. */
-export function metaIdsForRequest(): { fbp: string; fbc?: string } {
-  return ensureMetaClickIds();
+/**
+ * Values to attach to conversion API POSTs so the server doesn't rely on
+ * cookies. Always include the landing URL (with `fbclid` when present) so
+ * CAPI can build `fbc` even if `_fbc` hasn't been written yet.
+ */
+export function metaIdsForRequest(): {
+  fbp: string;
+  fbc?: string;
+  fbclid?: string;
+  event_source_url?: string;
+} {
+  const ids = ensureMetaClickIds();
+  const attr = readStoredAttribution();
+  const fbclid =
+    fbclidFromLocation() || attr?.last.fbclid || attr?.first.fbclid;
+  return {
+    fbp: ids.fbp,
+    ...(ids.fbc ? { fbc: ids.fbc } : {}),
+    ...(fbclid ? { fbclid } : {}),
+    ...(typeof window !== "undefined"
+      ? { event_source_url: window.location.href }
+      : {}),
+  };
 }
 
 export { readCookie };

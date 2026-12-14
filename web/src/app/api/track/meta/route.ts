@@ -20,8 +20,10 @@ type Body = {
   email?: unknown;
   phone?: unknown;
   first_name?: unknown;
+  zip?: unknown;
   fbp?: unknown;
   fbc?: unknown;
+  fbclid?: unknown;
   custom_data?: unknown;
 };
 
@@ -66,8 +68,10 @@ export async function POST(req: NextRequest) {
       email: str(body.email, 320) || undefined,
       phone: str(body.phone, 40) || undefined,
       firstName: str(body.first_name, 80) || undefined,
+      zip: str(body.zip, 20) || undefined,
       fbp: clickIds.fbp,
       fbc: clickIds.fbc,
+      fbclid: str(body.fbclid, 500) || undefined,
       clientIp: clientIpFromRequest(req),
       clientUserAgent: clientUserAgentFromRequest(req),
     },

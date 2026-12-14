@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import {
   ATTR_COOKIE,
+  fbclidFromUrl,
   parseAttribution,
   resolveMetaClickIds,
+  sanitizeFbp,
+  sanitizeFbc,
   type Attribution,
 } from "./attribution";
 import { normalizePhone } from "./phone";
@@ -15,10 +18,20 @@ export type MetaUserData = {
   email?: string;
   phone?: string;
   firstName?: string;
+  zip?: string;
+  state?: string;
   fbp?: string;
   fbc?: string;
+  fbclid?: string;
   clientIp?: string;
   clientUserAgent?: string;
+};
+
+export type MetaClickIdBody = {
+  fbp?: unknown;
+  fbc?: unknown;
+  fbclid?: unknown;
+  event_source_url?: unknown;
 };
 
 export type MetaCustomData = {
@@ -61,6 +74,18 @@ function hashName(name: string): string | undefined {
   return sha256Hex(normalized);
 }
 
+function hashZip(zip: string): string | undefined {
+  const digits = zip.replace(/\D/g, "").slice(0, 5);
+  if (digits.length !== 5) return undefined;
+  return sha256Hex(digits);
+}
+
+function hashState(state: string): string | undefined {
+  const normalized = state.trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (normalized.length !== 2) return undefined;
+  return sha256Hex(normalized);
+}
+
 function pixelId(): string {
   return (process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "").trim();
 }
@@ -78,16 +103,37 @@ export function metaCapiConfigured(): boolean {
 }
 
 export function clientIpFromRequest(req: NextRequest): string | undefined {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
+  for (const header of [
+    "x-forwarded-for",
+    "x-vercel-forwarded-for",
+    "x-real-ip",
+    "cf-connecting-ip",
+    "true-client-ip",
+  ]) {
+    const value = req.headers.get(header);
+    if (!value) continue;
+    const first = value.split(",")[0]?.trim();
     if (first) return first;
   }
-  return req.headers.get("x-real-ip")?.trim() || undefined;
+  return undefined;
 }
 
 export function attributionFromRequest(req: NextRequest): Attribution | null {
   return parseAttribution(req.cookies.get(ATTR_COOKIE)?.value);
+}
+
+function metaCookie(
+  raw: string | undefined,
+  sanitize: (v: string | null | undefined) => string | undefined,
+): string | undefined {
+  if (!raw) return undefined;
+  const direct = sanitize(raw);
+  if (direct) return direct;
+  try {
+    return sanitize(decodeURIComponent(raw));
+  } catch {
+    return undefined;
+  }
 }
 
 export function metaCookiesFromRequest(req: NextRequest): {
@@ -95,25 +141,62 @@ export function metaCookiesFromRequest(req: NextRequest): {
   fbc?: string;
 } {
   return {
-    fbp: req.cookies.get("_fbp")?.value || undefined,
-    fbc: req.cookies.get("_fbc")?.value || undefined,
+    fbp: metaCookie(req.cookies.get("_fbp")?.value, sanitizeFbp),
+    fbc: metaCookie(req.cookies.get("_fbc")?.value, sanitizeFbc),
   };
 }
 
+/**
+ * Resolve fbp/fbc for CAPI. Body values (from the browser) win, then `_fbp` /
+ * `_fbc` cookies, then the stored `sp_attr` click cookie, then `fbclid` on
+ * the body / attribution / event URL (Meta's documented `_fbc` fallback).
+ */
 export function clickIdsFromRequest(
   req: NextRequest,
-  body: { fbp?: unknown; fbc?: unknown } = {},
+  body: MetaClickIdBody = {},
 ): { fbp?: string; fbc?: string } {
   const cookies = metaCookiesFromRequest(req);
   const attr = attributionFromRequest(req);
+  const bodyFbclid = typeof body.fbclid === "string" ? body.fbclid.trim() : "";
+  const fromUrl =
+    fbclidFromUrl(
+      typeof body.event_source_url === "string" ? body.event_source_url : undefined,
+    ) ||
+    fbclidFromUrl(req.headers.get("referer")) ||
+    fbclidFromUrl(req.nextUrl.href);
+  const fbclid =
+    bodyFbclid ||
+    attr?.last.fbclid ||
+    attr?.first.fbclid ||
+    fromUrl ||
+    undefined;
   return resolveMetaClickIds({
     bodyFbp: typeof body.fbp === "string" ? body.fbp : undefined,
     bodyFbc: typeof body.fbc === "string" ? body.fbc : undefined,
     cookieFbp: cookies.fbp,
     cookieFbc: cookies.fbc,
-    storedFbc: attr?.last.fbc,
-    fbclid: attr?.last.fbclid,
+    storedFbc: attr?.last.fbc || attr?.first.fbc,
+    fbclid,
   });
+}
+
+/** Prefer the browser's full landing URL (keeps `?fbclid=`) over origin+path. */
+export function eventSourceUrlFromRequest(
+  req: NextRequest,
+  body: { event_source_url?: unknown } = {},
+  fallbackPath: string,
+): string {
+  const fromBody =
+    typeof body.event_source_url === "string" ? body.event_source_url.trim() : "";
+  if (/^https?:\/\//i.test(fromBody)) return fromBody.slice(0, 2000);
+  const referer = req.headers.get("referer")?.trim() ?? "";
+  if (/^https?:\/\//i.test(referer)) return referer.slice(0, 2000);
+  const origin =
+    req.headers.get("origin") ??
+    req.nextUrl.origin ??
+    "https://www.sitepulse.space";
+  const path = fallbackPath.startsWith("/") ? fallbackPath : `/${fallbackPath}`;
+  return `${origin}${path}`;
 }
 
 export function clientUserAgentFromRequest(req: NextRequest): string | undefined {
@@ -131,7 +214,15 @@ export function userDataPayload(user: MetaUserData | undefined) {
     const hashed = hashName(user.firstName);
     if (hashed) out.fn = [hashed];
   }
-  const ids = resolveMetaClickIds({ bodyFbp: user.fbp, bodyFbc: user.fbc });
+  const zp = user.zip ? hashZip(user.zip) : undefined;
+  if (zp) out.zp = [zp];
+  const st = user.state ? hashState(user.state) : undefined;
+  if (st) out.st = [st];
+  const ids = resolveMetaClickIds({
+    bodyFbp: user.fbp,
+    bodyFbc: user.fbc,
+    fbclid: user.fbclid,
+  });
   if (ids.fbp) out.fbp = ids.fbp;
   if (ids.fbc) out.fbc = ids.fbc;
   if (user.clientIp) out.client_ip_address = user.clientIp;
@@ -168,6 +259,9 @@ export async function sendMetaCapiEvent(
   const token = accessToken();
   if (!id || !token) {
     return { sent: false, skipped: "not_configured" };
+  }
+  if (!event.eventId) {
+    return { sent: false, skipped: "missing_event_id" };
   }
   if (!META_EVENT_ALLOWLIST.has(event.eventName)) {
     return { sent: false, skipped: "unknown_event" };
