@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BREVO_CONTACTS_URL,
-  BREVO_LEAD_LIST_ID,
+  DEFAULT_BREVO_LEAD_LIST_ID,
+  DEFAULT_BREVO_NEWSLETTER_LIST_ID,
+  brevoLeadListId,
+  brevoNewsletterListId,
   buildBrevoContactBody,
   joinUseCase,
   splitPersonName,
@@ -42,6 +45,40 @@ test("joinUseCase drops blanks and caps length", () => {
   assert.equal(joinUseCase(long)?.length, 500);
 });
 
+test("list id defaults are 4 (leads) and 7 (newsletter + field guide)", () => {
+  const prevLead = process.env.BREVO_LEAD_LIST_ID;
+  const prevNews = process.env.BREVO_NEWSLETTER_LIST_ID;
+  delete process.env.BREVO_LEAD_LIST_ID;
+  delete process.env.BREVO_NEWSLETTER_LIST_ID;
+  try {
+    assert.equal(DEFAULT_BREVO_LEAD_LIST_ID, 4);
+    assert.equal(DEFAULT_BREVO_NEWSLETTER_LIST_ID, 7);
+    assert.equal(brevoLeadListId(), 4);
+    assert.equal(brevoNewsletterListId(), 7);
+  } finally {
+    if (prevLead !== undefined) process.env.BREVO_LEAD_LIST_ID = prevLead;
+    else delete process.env.BREVO_LEAD_LIST_ID;
+    if (prevNews !== undefined) process.env.BREVO_NEWSLETTER_LIST_ID = prevNews;
+    else delete process.env.BREVO_NEWSLETTER_LIST_ID;
+  }
+});
+
+test("list ids are env-overridable and ignore junk", () => {
+  const prevLead = process.env.BREVO_LEAD_LIST_ID;
+  const prevNews = process.env.BREVO_NEWSLETTER_LIST_ID;
+  process.env.BREVO_LEAD_LIST_ID = "12";
+  process.env.BREVO_NEWSLETTER_LIST_ID = "not-a-number";
+  try {
+    assert.equal(brevoLeadListId(), 12);
+    assert.equal(brevoNewsletterListId(), DEFAULT_BREVO_NEWSLETTER_LIST_ID);
+  } finally {
+    if (prevLead !== undefined) process.env.BREVO_LEAD_LIST_ID = prevLead;
+    else delete process.env.BREVO_LEAD_LIST_ID;
+    if (prevNews !== undefined) process.env.BREVO_NEWSLETTER_LIST_ID = prevNews;
+    else delete process.env.BREVO_NEWSLETTER_LIST_ID;
+  }
+});
+
 test("buildBrevoContactBody maps attributes and lowercases email", () => {
   const body = buildBrevoContactBody({
     email: "  Lead@Example.com ",
@@ -49,12 +86,13 @@ test("buildBrevoContactBody maps attributes and lowercases email", () => {
     phone: "(509) 555-1234",
     leadSource: "contact",
     useCase: "Subscriptions & pricing — need a unit for a logger",
+    listId: DEFAULT_BREVO_LEAD_LIST_ID,
   });
   assert.ok(body);
   assert.deepEqual(body, {
     email: "lead@example.com",
     updateEnabled: true,
-    listIds: [BREVO_LEAD_LIST_ID],
+    listIds: [4],
     attributes: {
       FIRSTNAME: "Jane",
       LASTNAME: "Doe",
@@ -65,12 +103,34 @@ test("buildBrevoContactBody maps attributes and lowercases email", () => {
   });
 });
 
+test("newsletter and field-guide bodies target list 7, not list 4", () => {
+  const newsletter = buildBrevoContactBody({
+    email: "landon@hostshare.co",
+    firstName: "Landon",
+    leadSource: "newsletter",
+    listId: DEFAULT_BREVO_NEWSLETTER_LIST_ID,
+  });
+  assert.ok(newsletter);
+  assert.deepEqual(newsletter.listIds, [7]);
+  assert.equal(newsletter.attributes.LEAD_SOURCE, "newsletter");
+
+  const guide = buildBrevoContactBody({
+    email: "landon@hostshare.co",
+    leadSource: "field-guide",
+    listId: DEFAULT_BREVO_NEWSLETTER_LIST_ID,
+  });
+  assert.ok(guide);
+  assert.deepEqual(guide.listIds, [7]);
+  assert.equal(guide.attributes.LEAD_SOURCE, "field-guide");
+});
+
 test("buildBrevoContactBody omits empty fields so upserts do not wipe them", () => {
   const body = buildBrevoContactBody({
     email: "landon@hostshare.co",
     firstName: "Landon",
     leadSource: "newsletter",
     phone: "555",
+    listId: DEFAULT_BREVO_NEWSLETTER_LIST_ID,
   });
   assert.ok(body);
   assert.deepEqual(body.attributes, {
@@ -82,11 +142,18 @@ test("buildBrevoContactBody omits empty fields so upserts do not wipe them", () 
   assert.equal("USE_CASE" in body.attributes, false);
 });
 
-test("buildBrevoContactBody rejects a blank email", () => {
-  assert.equal(buildBrevoContactBody({ email: "  ", leadSource: "contact" }), null);
+test("buildBrevoContactBody rejects a blank email or list id", () => {
+  assert.equal(
+    buildBrevoContactBody({ email: "  ", leadSource: "contact", listId: 4 }),
+    null,
+  );
+  assert.equal(
+    buildBrevoContactBody({ email: "a@b.com", leadSource: "contact", listId: 0 }),
+    null,
+  );
 });
 
-test("upsertBrevoLead POSTs to /v3/contacts with updateEnabled and list 4", async () => {
+test("upsertBrevoLead POSTs to /v3/contacts with updateEnabled and the given list", async () => {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const fetchImpl: typeof fetch = async (url, init) => {
     calls.push({ url: String(url), init: init ?? {} });
@@ -100,6 +167,7 @@ test("upsertBrevoLead POSTs to /v3/contacts with updateEnabled and list 4", asyn
       phone: "(509) 555-1234",
       leadSource: "contact",
       useCase: "Technical / specs",
+      listId: DEFAULT_BREVO_LEAD_LIST_ID,
     },
     { apiKey: "test-key", fetchImpl },
   );
@@ -114,12 +182,26 @@ test("upsertBrevoLead POSTs to /v3/contacts with updateEnabled and list 4", asyn
   assert.deepEqual(payload.listIds, [4]);
   assert.equal(payload.email, "lead@example.com");
   assert.equal(payload.attributes.SMS, "+15095551234");
+  assert.equal(payload.attributes.LEAD_SOURCE, "contact");
+
+  await upsertBrevoLead(
+    {
+      email: "news@example.com",
+      firstName: "Pat",
+      leadSource: "newsletter",
+      listId: DEFAULT_BREVO_NEWSLETTER_LIST_ID,
+    },
+    { apiKey: "test-key", fetchImpl },
+  );
+  const newsPayload = JSON.parse(String(calls[1].init.body));
+  assert.deepEqual(newsPayload.listIds, [7]);
+  assert.equal(newsPayload.attributes.LEAD_SOURCE, "newsletter");
 });
 
 test("upsertBrevoLead skips fetch when the API key is missing", async () => {
   let called = false;
   await upsertBrevoLead(
-    { email: "a@b.com", leadSource: "contact" },
+    { email: "a@b.com", leadSource: "contact", listId: 4 },
     {
       apiKey: "",
       fetchImpl: async () => {
@@ -133,14 +215,14 @@ test("upsertBrevoLead skips fetch when the API key is missing", async () => {
 
 test("upsertBrevoLead swallows HTTP and network errors", async () => {
   await upsertBrevoLead(
-    { email: "a@b.com", leadSource: "contact" },
+    { email: "a@b.com", leadSource: "contact", listId: 4 },
     {
       apiKey: "test-key",
       fetchImpl: async () => new Response("bad request", { status: 400 }),
     },
   );
   await upsertBrevoLead(
-    { email: "a@b.com", leadSource: "contact" },
+    { email: "a@b.com", leadSource: "contact", listId: 4 },
     {
       apiKey: "test-key",
       fetchImpl: async () => {
@@ -158,7 +240,7 @@ test("upsertBrevoLead error logs never include the API key", async () => {
   };
   try {
     await upsertBrevoLead(
-      { email: "a@b.com", leadSource: "contact" },
+      { email: "a@b.com", leadSource: "contact", listId: 4 },
       {
         apiKey: "super-secret-key",
         fetchImpl: async () => new Response("unauthorized", { status: 401 }),

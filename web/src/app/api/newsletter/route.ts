@@ -8,7 +8,7 @@ import {
   clientUserAgentFromRequest,
   sendMetaCapiEvent,
 } from "@/lib/meta-capi";
-import { captureBrevoLead } from "@/lib/brevo";
+import { brevoNewsletterListId, captureBrevoLead } from "@/lib/brevo";
 import {
   isHoneypot,
   newsletterOffer,
@@ -151,6 +151,7 @@ export async function POST(req: NextRequest) {
     email,
     firstName,
     leadSource: "newsletter",
+    listId: brevoNewsletterListId(),
   });
 
   const origin =

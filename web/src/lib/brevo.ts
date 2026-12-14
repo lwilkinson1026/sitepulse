@@ -1,15 +1,35 @@
 /**
- * Upsert website leads into Brevo list 4 ("SitePulse leads"). Adding a contact
- * to that list fires the live nurture automation, so this module must never be
- * called with real test addresses during development — unit-test with a mocked
- * fetch instead.
+ * Upsert website form contacts into Brevo. List 4 ("SitePulse leads") fires
+ * the live sales nurture, so contact-form submissions go there. Field-guide
+ * and newsletter signups go to list 7 ("SitePulse newsletter + field guide").
+ * Never call this with real test addresses on list 4 during development —
+ * unit-test with a mocked fetch instead.
  *
  * Failures are swallowed: a down Brevo or a missing key must not fail the form
  * for the visitor. The API key is server-only and is never logged.
  */
 
 export const BREVO_CONTACTS_URL = "https://api.brevo.com/v3/contacts";
-export const BREVO_LEAD_LIST_ID = 4;
+/** Contact form — sales nurture automation. */
+export const DEFAULT_BREVO_LEAD_LIST_ID = 4;
+/** Newsletter + field-guide — not the sales nurture list. */
+export const DEFAULT_BREVO_NEWSLETTER_LIST_ID = 7;
+
+function parseListId(raw: string | undefined, fallback: number): number {
+  const n = Number((raw ?? "").trim());
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+export function brevoLeadListId(): number {
+  return parseListId(process.env.BREVO_LEAD_LIST_ID, DEFAULT_BREVO_LEAD_LIST_ID);
+}
+
+export function brevoNewsletterListId(): number {
+  return parseListId(
+    process.env.BREVO_NEWSLETTER_LIST_ID,
+    DEFAULT_BREVO_NEWSLETTER_LIST_ID,
+  );
+}
 
 const USE_CASE_MAX = 500;
 const E164_MAX_DIGITS = 15;
@@ -23,6 +43,8 @@ export type BrevoLeadInput = {
   phone?: string;
   leadSource: string;
   useCase?: string;
+  /** Brevo list to add the contact to. Required so callers cannot default to list 4. */
+  listId: number;
 };
 
 export type BrevoContactBody = {
@@ -97,17 +119,21 @@ export function buildBrevoContactBody(
   if (leadSource) attributes.LEAD_SOURCE = leadSource;
   if (useCase) attributes.USE_CASE = useCase;
 
+  const listId =
+    Number.isInteger(lead.listId) && lead.listId > 0 ? lead.listId : 0;
+  if (!listId) return null;
+
   return {
     email,
     updateEnabled: true,
-    listIds: [BREVO_LEAD_LIST_ID],
+    listIds: [listId],
     attributes,
   };
 }
 
 /**
- * Create-or-update a Brevo contact on list 4. Never throws. Callers should
- * fire-and-forget (`captureBrevoLead`) so the visitor isn't blocked.
+ * Create-or-update a Brevo contact on the given list. Never throws. Callers
+ * should fire-and-forget (`captureBrevoLead`) so the visitor isn't blocked.
  */
 export async function upsertBrevoLead(
   lead: BrevoLeadInput,
