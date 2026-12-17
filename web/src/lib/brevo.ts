@@ -1,7 +1,8 @@
 /**
  * Upsert website form contacts into Brevo. List 4 ("SitePulse leads") fires
- * the live sales nurture, so contact-form submissions go there. Field-guide
- * and newsletter signups go to list 7 ("SitePulse newsletter + field guide").
+ * the live sales nurture, so contact and availability submissions go there.
+ * Field-guide and newsletter signups go to list 7 ("SitePulse newsletter +
+ * field guide").
  * Never call this with real test addresses on list 4 during development —
  * unit-test with a mocked fetch instead.
  *

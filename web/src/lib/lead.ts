@@ -76,6 +76,13 @@ export function isInServiceAreaZip(zip5: string): boolean {
   return serviceStateForZip(zip5) !== null;
 }
 
+/** Brevo LEAD_SOURCE for the availability form. ZIP is not a Brevo attribute. */
+export function availabilityLeadSource(source: string): string {
+  if (source === "plan") return "Website /plan availability";
+  if (source === "landing") return "Website landing availability";
+  return `Website ${source} availability`;
+}
+
 function utmFromRecord(rec: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const key of UTM_KEYS) {

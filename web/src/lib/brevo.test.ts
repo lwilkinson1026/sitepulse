@@ -103,6 +103,24 @@ test("buildBrevoContactBody maps attributes and lowercases email", () => {
   });
 });
 
+test("availability lead maps to list 4 with SMS and no ZIP attribute", () => {
+  const body = buildBrevoContactBody({
+    email: "alex@example.com",
+    name: "Alex Rivera",
+    phone: "208-555-0199",
+    leadSource: "Website /plan availability",
+    listId: DEFAULT_BREVO_LEAD_LIST_ID,
+  });
+  assert.ok(body);
+  assert.deepEqual(body.listIds, [4]);
+  assert.equal(body.attributes.LEAD_SOURCE, "Website /plan availability");
+  assert.equal(body.attributes.FIRSTNAME, "Alex");
+  assert.equal(body.attributes.LASTNAME, "Rivera");
+  assert.equal(body.attributes.SMS, "+12085550199");
+  assert.equal("ZIP" in body.attributes, false);
+  assert.equal("USE_CASE" in body.attributes, false);
+});
+
 test("newsletter and field-guide bodies target list 7, not list 4", () => {
   const newsletter = buildBrevoContactBody({
     email: "landon@hostshare.co",
