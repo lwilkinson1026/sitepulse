@@ -4,8 +4,10 @@ import {
   toAnalyticsProps,
   TRACKING_PARAM_KEYS,
 } from "@/lib/attribution";
+import { brevoLeadListId, captureBrevoLead } from "@/lib/brevo";
 import { isHoneypot } from "@/lib/newsletter";
 import {
+  availabilityLeadSource,
   isInServiceAreaZip,
   parseLeadInput,
   serviceStateForZip,
@@ -25,8 +27,9 @@ export const runtime = "nodejs";
 
 /**
  * Availability lead from the landing-page /plan first-screen form.
- * Same capture path as contact / field-guide / newsletter: email the team
- * via Resend (or log if unset) and fire Meta CAPI Lead with the browser event_id.
+ * Emails the team via Resend (or logs if unset), upserts into Brevo list 4
+ * when an email is present, and fires Meta CAPI Lead with the browser event_id.
+ * Brevo is fire-and-forget so a missing key or API error never fails the form.
  */
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -47,6 +50,14 @@ export async function POST(req: NextRequest) {
   if (isHoneypot(website)) {
     return NextResponse.json({ ok: true, in_service_area: false });
   }
+
+  captureBrevoLead({
+    email,
+    name,
+    phone,
+    leadSource: availabilityLeadSource(source),
+    listId: brevoLeadListId(),
+  });
 
   const rec = body as Record<string, unknown>;
   const path = source === "plan" ? "/plan" : "/";

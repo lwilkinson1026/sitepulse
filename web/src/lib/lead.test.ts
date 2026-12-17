@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
+  availabilityLeadSource,
   isInServiceAreaZip,
   LEAD_DESCRIPTION,
   LEAD_LOCATION,
@@ -97,6 +98,12 @@ test("parseLeadInput requires name, ZIP, and a way to reach them", () => {
   assert.equal(parseLeadInput(valid({ phone: "", email: "" })).ok, false);
   assert.equal(parseLeadInput(valid({ phone: "123", email: "" })).ok, false);
   assert.equal(parseLeadInput(valid({ phone: "", email: "not-an-email" })).ok, false);
+});
+
+test("availabilityLeadSource names the form for Brevo", () => {
+  assert.equal(availabilityLeadSource("plan"), "Website /plan availability");
+  assert.equal(availabilityLeadSource("landing"), "Website landing availability");
+  assert.equal(availabilityLeadSource("hero"), "Website hero availability");
 });
 
 test("parseLeadInput lowercases email and keeps a honeypot field", () => {
