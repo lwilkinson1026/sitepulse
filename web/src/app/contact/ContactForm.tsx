@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { metaIdsForRequest } from "@/lib/attribution-browser";
-import { identifyPerson, track } from "@/lib/track-client";
+import { identifyPerson, track, trackFormStartedFromEvent } from "@/lib/track-client";
 import { newEventId } from "@/lib/tracking";
 
 const TOPICS = [
@@ -99,6 +99,8 @@ export function ContactForm() {
   return (
     <form
       onSubmit={onSubmit}
+      onFocus={(e) => trackFormStartedFromEvent("contact", e)}
+      onInput={(e) => trackFormStartedFromEvent("contact", e)}
       className="border p-8 md:p-10"
       style={{ borderColor: "var(--line-strong)" }}
     >

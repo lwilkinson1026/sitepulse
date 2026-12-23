@@ -40,9 +40,11 @@ const PIN_HTML = `<svg width="34" height="44" viewBox="0 0 34 44" fill="none" ar
 export function SitePinMap({
   pin,
   onPin,
+  onInteract,
 }: {
   pin: LatLng | null;
   onPin: (p: LatLng) => void;
+  onInteract?: (field: "search" | "locate" | "map_pin") => void;
 }) {
   const holder = useRef<HTMLDivElement>(null);
   const L = useRef<typeof Leaflet | null>(null);
@@ -50,6 +52,7 @@ export function SitePinMap({
   const marker = useRef<Leaflet.Marker | null>(null);
   const layers = useRef<Leaflet.Layer[]>([]);
   const onPinRef = useRef(onPin);
+  const onInteractRef = useRef(onInteract);
   const [ready, setReady] = useState(false);
   const [basemap, setBasemap] = useState<Basemap>("map");
   const [query, setQuery] = useState("");
@@ -59,6 +62,10 @@ export function SitePinMap({
   useEffect(() => {
     onPinRef.current = onPin;
   }, [onPin]);
+
+  useEffect(() => {
+    onInteractRef.current = onInteract;
+  }, [onInteract]);
 
   // Leaflet touches `window` at import time, so it loads in the browser only.
   useEffect(() => {
@@ -76,6 +83,7 @@ export function SitePinMap({
       });
       m.on("click", (e) => {
         m.scrollWheelZoom.enable();
+        onInteractRef.current?.("map_pin");
         onPinRef.current({ lat: e.latlng.lat, lng: e.latlng.lng });
       });
       m.on("focus", () => m.scrollWheelZoom.enable());
@@ -134,6 +142,7 @@ export function SitePinMap({
     });
     mk.on("dragend", () => {
       const p = mk.getLatLng();
+      onInteractRef.current?.("map_pin");
       onPinRef.current({ lat: p.lat, lng: p.lng });
     });
     mk.addTo(m);
@@ -187,6 +196,7 @@ export function SitePinMap({
     <div>
       <div className="flex flex-col sm:flex-row gap-2 mb-2">
         <input
+          name="search"
           type="search"
           className="input flex-1"
           value={query}
@@ -214,7 +224,10 @@ export function SitePinMap({
           <button
             type="button"
             className="chip-btn flex-1 justify-center whitespace-nowrap"
-            onClick={locate}
+            onClick={() => {
+              onInteract?.("locate");
+              locate();
+            }}
             disabled={busy !== null}
           >
             {busy === "locate" ? "Locating…" : "Use my location"}

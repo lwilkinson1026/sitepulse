@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CtaLink } from "./CtaLink";
 
 const NAV_LINKS: ReadonlyArray<readonly [string, string]> = [
   ["How it works", "/#how"],
@@ -38,15 +39,17 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-5">
-          <Link
+          <CtaLink
             href="/contact"
+            ctaLabel="Contact"
+            ctaLocation="header"
             className="ulink hidden sm:inline text-[12px] uppercase tracking-[.1em] text-zinc-400 mono"
           >
             Contact
-          </Link>
-          <Link href="/plan#order" className="btn btn-cy">
+          </CtaLink>
+          <CtaLink href="/plan#order" ctaLabel="Get started" ctaLocation="header" className="btn btn-cy">
             Get started <span className="opacity-70">→</span>
-          </Link>
+          </CtaLink>
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
@@ -88,13 +91,15 @@ export function Header() {
                 {label}
               </Link>
             ))}
-            <Link
+            <CtaLink
               href="/contact"
+              ctaLabel="Contact"
+              ctaLocation="header_mobile"
               onClick={() => setOpen(false)}
               className="py-3 text-[14px] text-zinc-300 hover:text-white transition-colors uppercase tracking-[.08em] font-medium mono"
             >
               Contact
-            </Link>
+            </CtaLink>
           </div>
         </nav>
       )}

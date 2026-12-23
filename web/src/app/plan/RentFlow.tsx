@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { reverseGeocode, type PlaceInfo } from "@/lib/geocode";
 import {
@@ -18,8 +17,16 @@ import {
   type LatLng,
 } from "@/lib/rental";
 import { metaIdsForRequest } from "@/lib/attribution-browser";
-import { captureEvent, identifyPerson, track } from "@/lib/track-client";
+import {
+  captureEvent,
+  identifyPerson,
+  track,
+  trackCtaClicked,
+  trackFormStarted,
+  trackFormStartedFromEvent,
+} from "@/lib/track-client";
 import { newEventId, PRODUCT } from "@/lib/tracking";
+import { CtaLink } from "../components/CtaLink";
 import { OnlineWindow } from "./OnlineWindow";
 import { SitePinMap } from "./SitePinMap";
 
@@ -319,6 +326,8 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
         ref={card}
         className="border p-5 sm:p-8 scroll-mt-[88px]"
         style={{ borderColor: "var(--line-strong)", background: "rgba(255,255,255,.02)" }}
+        onFocus={(e) => trackFormStartedFromEvent("subscription", e)}
+        onInput={(e) => trackFormStartedFromEvent("subscription", e)}
       >
         <ol className="flex items-center gap-2.5 sm:gap-3 list-none p-0 m-0 mb-7">
           {STEP_LABELS.map((label, i) => {
@@ -374,7 +383,11 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
               Satellite view helps line it up with a pad, gate or trailer.
             </p>
 
-            <SitePinMap pin={pin} onPin={dropPin} />
+            <SitePinMap
+              pin={pin}
+              onPin={dropPin}
+              onInteract={(field) => trackFormStarted("subscription", field)}
+            />
 
             <div
               className="mt-3 px-4 py-3 border"
@@ -395,9 +408,9 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                   </span>{" "}
                   <span className="text-[var(--mute)]">
                     We deliver across {SERVICE_AREA_LABEL} right now. Move the marker, or{" "}
-                    <Link href="/contact" className="text-[var(--paper)] underline">
+                    <CtaLink href="/contact" ctaLabel="tell us about your site" ctaLocation="subscription_out_of_area" className="text-[var(--paper)] underline">
                       tell us about your site
-                    </Link>{" "}
+                    </CtaLink>{" "}
                     and we&apos;ll see what we can do.
                   </span>
                 </div>
@@ -423,6 +436,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
             <div className="mt-5">
               <Field label="ACCESS NOTES" optional>
                 <textarea
+                  name="access"
                   className="input min-h-[84px]"
                   style={{ fontFamily: "var(--font-inter)", fontSize: 14 }}
                   value={d.access}
@@ -446,6 +460,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="YOUR NAME">
                   <input
+                    name="name"
                     type="text"
                     className="input"
                     value={d.name}
@@ -456,6 +471,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                 </Field>
                 <Field label="COMPANY" optional>
                   <input
+                    name="company"
                     type="text"
                     className="input"
                     value={d.company}
@@ -466,6 +482,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                 </Field>
                 <Field label="EMAIL">
                   <input
+                    name="email"
                     type="email"
                     className="input"
                     value={d.email}
@@ -476,6 +493,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                 </Field>
                 <Field label="MOBILE PHONE">
                   <input
+                    name="phone"
                     type="tel"
                     className="input"
                     value={d.phone}
@@ -488,6 +506,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
 
               <Field label="WHAT ARE YOU POWERING?" optional>
                 <input
+                  name="loads"
                   type="text"
                   className="input"
                   value={d.loads}
@@ -578,6 +597,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
             <div className="mt-6">
               <Field label="PROMO CODE" optional>
                 <input
+                  name="promo"
                   type="text"
                   className="input"
                   value={d.promoCode}
@@ -644,7 +664,13 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
           <button
             type="button"
             className="btn btn-cy h-auto px-[22px] py-3 text-[13px] text-left disabled:opacity-60"
-            onClick={() => void next()}
+            onClick={() => {
+              trackCtaClicked({
+                cta_label: nextLabel,
+                cta_location: "subscription_flow",
+              });
+              void next();
+            }}
             disabled={submitting}
           >
             {nextLabel} {!submitting && <span>→</span>}
@@ -684,9 +710,9 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
 
         <p className="text-[var(--mute)] text-[12px] leading-[1.6] m-0 mt-5">
           Rather we handle the fuel, or need more than one unit?{" "}
-          <Link href="/contact" className="text-[var(--paper)] underline">
+          <CtaLink href="/contact" ctaLabel="Contact us" ctaLocation="subscription_summary" className="text-[var(--paper)] underline">
             Contact us
-          </Link>
+          </CtaLink>
           .
         </p>
       </aside>
