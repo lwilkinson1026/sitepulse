@@ -18,7 +18,7 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const LEAD_OFFER = "Power + Wi-Fi anywhere. $299/mo.";
 export const LEAD_DESCRIPTION =
-  "Hybrid autonomous generator: battery + generator that only runs when needed, ~10x less fuel. Starlink Wi-Fi.";
+  "A quiet power station with Starlink Wi-Fi built in. Delivered and set up for you.";
 export const LEAD_LOCATION = "Coeur d'Alene, ID";
 export const LEAD_SERVICE_AREA = "ID · OR · WA · MT";
 
