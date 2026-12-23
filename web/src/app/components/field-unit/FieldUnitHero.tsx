@@ -59,7 +59,7 @@ export function FieldUnitHero() {
             </p>
 
             <div className="flex flex-wrap gap-3.5 mb-12">
-              <Link href="/plan" className="btn btn-cy px-[22px] text-[14px]">
+              <Link href="/plan#order" className="btn btn-cy px-[22px] text-[14px]">
                 Get one for $299/mo →
               </Link>
               <a href="#calc" className="btn btn-ghost px-[22px] text-[14px]">

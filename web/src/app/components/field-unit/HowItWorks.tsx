@@ -2,8 +2,8 @@ const STEPS = [
   {
     n: "01",
     eyebrow: "LOCATE",
-    title: "Drop a pin.",
-    desc: "Mark the exact spot on the map — satellite view helps — and add anything we should know about the road or the gate.",
+    title: "Tell us where.",
+    desc: "Search the address or mark the exact spot on a map — satellite view helps — and add anything we should know about the road or the gate.",
   },
   {
     n: "02",

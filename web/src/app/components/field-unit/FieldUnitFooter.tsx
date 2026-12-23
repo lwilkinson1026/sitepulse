@@ -10,7 +10,7 @@ const COLUMNS: ReadonlyArray<{
     title: "PRODUCT",
     links: [
       ["#calc", "Calculator"],
-      ["/plan", "Get a unit"],
+      ["/plan#order", "Get a unit"],
       ["#coverage", "Coverage"],
     ],
   },

@@ -6,7 +6,7 @@ import {
   RENT_MONTHLY_USD,
 } from "@/lib/rental";
 
-const FLOW = ["DROP A PIN", "YOUR DETAILS", `PAY $${DUE_TODAY_USD}`, "ONLINE IN 48–72 H"] as const;
+const FLOW = ["DELIVERY LOCATION", "YOUR DETAILS", `PAY $${DUE_TODAY_USD}`, "ONLINE IN 48–72 H"] as const;
 
 export function RentCta() {
   return (
@@ -53,7 +53,7 @@ export function RentCta() {
               ))}
             </div>
 
-            <Link href="/plan" className="btn btn-cy px-[22px] text-[14px]">
+            <Link href="/plan#order" className="btn btn-cy px-[22px] text-[14px]">
               Start your subscription →
             </Link>
           </div>

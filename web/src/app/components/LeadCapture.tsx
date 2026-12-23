@@ -122,7 +122,7 @@ export function LeadCapture({ source }: { source: "landing" | "plan" }) {
             : `Thanks — a person will review ZIP ${zip || "you sent"} and reply.`}
         </p>
         {source === "landing" && (
-          <a href="/plan" className="btn btn-ghost mt-5 min-h-[44px]">
+          <a href="/plan#order" className="btn btn-ghost mt-5 min-h-[44px]">
             Start a subscription <span>→</span>
           </a>
         )}

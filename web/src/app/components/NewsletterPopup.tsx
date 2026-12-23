@@ -72,6 +72,10 @@ export function NewsletterPopup({ offer }: { offer: NewsletterOffer }) {
 
   useEffect(() => {
     if (!ready || dismissed || excluded || triggered) return;
+    // On phones the sheet covers most of the screen and is dismissed almost
+    // instantly (2 signups from 2,392 showings), so it stays off there. The
+    // footer signup is still on every page.
+    if (window.matchMedia("(max-width: 767px)").matches) return;
 
     startRef.current = Date.now();
     const trigger = () => setTriggered(true);

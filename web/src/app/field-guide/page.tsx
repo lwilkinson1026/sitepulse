@@ -138,7 +138,7 @@ export default async function FieldGuidePage({
                     talk to the team
                   </Link>{" "}
                   or{" "}
-                  <Link href="/plan" className="text-[var(--hi)] hover:underline">
+                  <Link href="/plan#order" className="text-[var(--hi)] hover:underline">
                     get a unit
                   </Link>
                   .

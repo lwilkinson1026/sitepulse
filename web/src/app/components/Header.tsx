@@ -4,12 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 const NAV_LINKS: ReadonlyArray<readonly [string, string]> = [
-  ["The Unit", "/#unit"],
-  ["How it Runs", "/#runs"],
-  ["Specs", "/#specs"],
-  ["Field Unit", "/field-unit"],
-  ["DJI Dock", "/dji-dock"],
-  ["Off-Grid", "/off-grid"],
+  ["How it works", "/#how"],
+  ["The unit", "/#unit"],
+  ["The app", "/#app"],
   ["Pricing", "/#plan"],
 ];
 
@@ -47,8 +44,8 @@ export function Header() {
           >
             Contact
           </Link>
-          <Link href="/plan" className="btn btn-cy">
-            GET ONE <span className="opacity-70">→</span>
+          <Link href="/plan#order" className="btn btn-cy">
+            Get started <span className="opacity-70">→</span>
           </Link>
           <button
             type="button"

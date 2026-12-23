@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
   const clientUserAgent = clientUserAgentFromRequest(req);
 
   if (body.lat == null || body.lng == null || !Number.isFinite(pin.lat) || !Number.isFinite(pin.lng)) {
-    return bad("Drop a pin where you want the unit");
+    return bad("Mark where you want the unit on the map");
   }
   if (!inServiceArea(pin)) {
     return bad(
