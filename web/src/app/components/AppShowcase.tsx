@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Reveal } from "./Reveal";
 
 /**
  * The customer dashboard. Only features that are live on every unit appear
@@ -40,18 +41,20 @@ export function AppShowcase() {
       style={{ borderColor: "var(--line)" }}
     >
       <div className="max-w-[1200px] mx-auto px-6 sm:px-8 text-center">
-        <h2
-          className="display-x leading-[1.02]"
-          style={{ fontSize: "clamp(34px, 5.4vw, 68px)" }}
-        >
-          Check on it from anywhere.
-        </h2>
+        <Reveal>
+          <h2
+            className="display-x leading-[1.02]"
+            style={{ fontSize: "clamp(34px, 5.4vw, 68px)" }}
+          >
+            Check on it from anywhere.
+          </h2>
+        </Reveal>
         <p className="mt-6 mx-auto max-w-[520px] text-[17px] leading-[1.6] text-zinc-400">
           See your unit live and switch the power on or off, right from your
           phone&apos;s browser. Nothing to install.
         </p>
 
-        <div className="mt-12 sm:mt-16 mx-auto max-w-[400px]">
+        <Reveal className="mt-12 sm:mt-16 mx-auto max-w-[400px]">
           <Image
             src="/assets/app/unit-controls.png"
             alt="Sitepulse dashboard showing the unit with live Engine, AC and Starlink labels"
@@ -60,11 +63,11 @@ export function AppShowcase() {
             sizes="(max-width: 640px) 90vw, 400px"
             className="block w-full h-auto"
           />
-        </div>
+        </Reveal>
 
         <div className="mt-14 sm:mt-20 grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
-          {FEATURES.map((f) => (
-            <div key={f.title}>
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.title} delay={i * 120}>
               {/* Same-height stage so the three captions line up under it. */}
               <div className="h-[180px] sm:h-[240px] flex items-center justify-center">
                 <Image
@@ -80,7 +83,7 @@ export function AppShowcase() {
               <p className="mt-2 mx-auto max-w-[300px] text-[15px] leading-[1.6] text-zinc-400">
                 {f.copy}
               </p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>
