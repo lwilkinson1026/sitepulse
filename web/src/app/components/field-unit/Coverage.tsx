@@ -28,12 +28,12 @@ export function Coverage() {
               Four states. <span style={{ color: "var(--mute)" }}>One pin.</span>
             </h2>
             <p className="text-[var(--mute)] text-[17px] leading-[1.55] m-0 mb-8">
-              We deliver across the Pacific Northwest. Drop a pin on the exact spot — a
+              We deliver across the Pacific Northwest. Mark the exact spot on a map — a
               pad, a gate, the back corner of a laydown yard — and that&apos;s where the
               unit gets set down, set up and brought online.
             </p>
-            <Link href="/plan" className="btn btn-cy px-[22px] text-[14px]">
-              Drop your pin →
+            <Link href="/plan#order" className="btn btn-cy px-[22px] text-[14px]">
+              Get started →
             </Link>
           </div>
 

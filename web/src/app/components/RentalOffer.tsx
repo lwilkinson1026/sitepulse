@@ -11,7 +11,7 @@ import { Eyebrow } from "./Eyebrow";
 const PLAN = [
   "Sitepulse V1 hybrid unit — battery, inverter and top-up generator",
   "Starlink Wi-Fi + power, $299/mo",
-  `Delivered and set up on your pin (one-time $${DELIVERY_FEE_USD})`,
+  `Delivered and set up where you want it (one-time $${DELIVERY_FEE_USD})`,
   `Online within ${ONLINE_WINDOW_LABEL} of payment`,
   "You keep the tank topped up",
 ];
@@ -54,8 +54,8 @@ export function RentalOffer() {
           Starlink Wi-Fi + power.
         </h2>
         <p className="mt-8 max-w-[640px] text-[17px] leading-[1.65] text-zinc-400">
-          We&apos;re shipping the first five V1 units across {SERVICE_AREA_LABEL}. Drop a
-          pin, start your subscription, and it&apos;s on your site and online within{" "}
+          We&apos;re shipping the first five V1 units across {SERVICE_AREA_LABEL}. Tell us
+          where it goes, start your subscription, and it&apos;s on your site and online within{" "}
           {ONLINE_WINDOW_LABEL}.
         </p>
 
@@ -85,7 +85,7 @@ export function RentalOffer() {
               ))}
             </ul>
             <div className="mt-10 flex flex-wrap items-center gap-5">
-              <Link href="/plan" className="btn btn-cy">
+              <Link href="/plan#order" className="btn btn-cy">
                 START YOUR SUBSCRIPTION <span>→</span>
               </Link>
               <span className="mono text-[11px] uppercase tracking-[.16em] text-zinc-500">

@@ -533,7 +533,7 @@ export function SizingTool() {
           <Link href="/contact" className="btn btn-cy w-full justify-center mt-8">
             TALK TO OUR TEAM <span>→</span>
           </Link>
-          <Link href="/plan" className="btn btn-ghost w-full justify-center mt-3">
+          <Link href="/plan#order" className="btn btn-ghost w-full justify-center mt-3">
             GET A SITEPULSE
           </Link>
 

@@ -253,7 +253,7 @@ export function Hero() {
             </p>
 
             <div className="hidden lg:flex mt-10 flex-wrap items-center gap-4">
-              <Link href="/plan" className="btn btn-cy">
+              <Link href="/plan#order" className="btn btn-cy">
                 GET ONE FOR $299/MO <span>→</span>
               </Link>
               <a href="#runs" className="btn btn-ghost">

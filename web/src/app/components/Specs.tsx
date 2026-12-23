@@ -119,7 +119,7 @@ export function Specs() {
               </tbody>
             </table>
             <div className="mt-10 flex flex-wrap gap-3">
-              <a href="/plan" className="btn btn-cy">
+              <a href="/plan#order" className="btn btn-cy">
                 GET THIS UNIT <span>→</span>
               </a>
               <a href="/field-guide" className="btn btn-ghost">

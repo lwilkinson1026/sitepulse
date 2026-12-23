@@ -11,7 +11,7 @@ const COLUMNS: ReadonlyArray<Column> = [
     [
       ["The Unit", "/#unit"],
       ["Specs", "/#specs"],
-      ["Get a Unit", "/plan"],
+      ["Get a Unit", "/plan#order"],
       ["Compare", "/contact"],
       ["Reviews", "/#reports"],
     ],

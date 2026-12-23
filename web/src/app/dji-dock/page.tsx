@@ -135,7 +135,7 @@ export default function DjiDockPage() {
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link href="/plan" className="btn btn-cy">
+            <Link href="/plan#order" className="btn btn-cy">
               GET A UNIT <span>→</span>
             </Link>
             <Link href="/" className="btn btn-ghost">
@@ -559,7 +559,7 @@ export default function DjiDockPage() {
             Walk away for weeks.
           </h2>
           <div className="mt-14 flex flex-wrap justify-center items-center gap-4">
-            <Link href="/plan" className="btn btn-cy">
+            <Link href="/plan#order" className="btn btn-cy">
               GET A UNIT <span>→</span>
             </Link>
             <Link href="/" className="btn btn-ghost">

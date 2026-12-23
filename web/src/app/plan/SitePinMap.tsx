@@ -159,12 +159,12 @@ export function SitePinMap({
       return;
     }
     goTo(hit, 14);
-    setNote("Pin dropped on the search result — drag it to the exact spot.");
+    setNote("Marker placed on the search result. Drag it to the exact spot.");
   }
 
   function locate() {
     if (!navigator.geolocation || busy) {
-      setNote("Your browser can't share a location — click the map instead.");
+      setNote("Your browser can't share a location. Tap the map instead.");
       return;
     }
     setBusy("locate");
@@ -173,11 +173,11 @@ export function SitePinMap({
       (pos) => {
         setBusy(null);
         goTo({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 17);
-        setNote("Pin dropped where you're standing — drag it to the exact spot.");
+        setNote("Marker placed where you're standing. Drag it to the exact spot.");
       },
       () => {
         setBusy(null);
-        setNote("Couldn't read your location — click the map instead.");
+        setNote("Couldn't read your location. Tap the map instead.");
       },
       { enableHighAccuracy: true, timeout: 12_000 },
     );
@@ -197,18 +197,19 @@ export function SitePinMap({
               void search();
             }
           }}
-          placeholder="Search a town, address or road"
-          aria-label="Search for a place"
+          placeholder="Enter an address, town or road"
+          aria-label="Search for the delivery location"
           enterKeyHint="search"
         />
         <div className="flex gap-2">
           <button
             type="button"
             className="chip-btn flex-1 justify-center whitespace-nowrap"
+            data-on={!pin}
             onClick={() => void search()}
             disabled={busy !== null}
           >
-            {busy === "search" ? "Searching…" : "Search"}
+            {busy === "search" ? "Searching…" : "Find on map"}
           </button>
           <button
             type="button"
@@ -229,7 +230,7 @@ export function SitePinMap({
           ref={holder}
           className="sp-map h-[340px] sm:h-[460px] w-full"
           role="application"
-          aria-label="Map — click to drop a pin where the unit should go"
+          aria-label="Map. Tap to mark where the unit should go"
         />
         <div className="absolute top-3 right-3 z-[1000] flex">
           {(
@@ -256,7 +257,7 @@ export function SitePinMap({
             className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] mono text-[11px] tracking-[.12em] uppercase px-3 py-2 pointer-events-none whitespace-nowrap"
             style={{ background: "rgba(0,0,0,.85)", border: "1px solid var(--line-strong)" }}
           >
-            Click the map to drop your pin
+            Or tap the map to mark the spot
           </div>
         )}
       </div>

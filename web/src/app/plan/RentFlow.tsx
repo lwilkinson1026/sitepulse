@@ -23,7 +23,7 @@ import { newEventId, PRODUCT } from "@/lib/tracking";
 import { OnlineWindow } from "./OnlineWindow";
 import { SitePinMap } from "./SitePinMap";
 
-const STEP_HEADERS = ["SERVICE LOCATION", "YOUR DETAILS", "REVIEW + PAY"] as const;
+const STEP_LABELS = ["Delivery location", "Your details", "Review & pay"] as const;
 const DRAFT_KEY = "sp-rent-draft";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -206,9 +206,9 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
 
   function validate(step: number): string | null {
     if (step >= 1) {
-      if (!pin) return "Drop a pin on the map where you want the unit.";
+      if (!pin) return "Tell us where the unit goes: search an address or tap the map.";
       if (outOfArea) {
-        return `That pin is outside our service area (${SERVICE_AREA_LABEL}).`;
+        return `That spot is outside our service area (${SERVICE_AREA_LABEL}).`;
       }
     }
     if (step >= 2) {
@@ -305,7 +305,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
 
   const nextLabel =
     d.step === 1
-      ? "Continue"
+      ? "Continue to your details"
       : d.step === 2
         ? "Review order"
         : submitting
@@ -320,18 +320,38 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
         className="border p-5 sm:p-8 scroll-mt-[88px]"
         style={{ borderColor: "var(--line-strong)", background: "rgba(255,255,255,.02)" }}
       >
-        <div className="flex items-center justify-between mb-7 gap-4">
-          <div className="flex gap-2.5 items-center">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="step-dot" data-on={d.step === n} data-done={d.step > n}>
-                {String(n).padStart(2, "0")}
-              </div>
-            ))}
-          </div>
-          <div className="mono text-[10.5px] tracking-[.18em] text-[var(--mute)]">
-            {STEP_HEADERS[d.step - 1]}
-          </div>
-        </div>
+        <ol className="flex items-center gap-2.5 sm:gap-3 list-none p-0 m-0 mb-7">
+          {STEP_LABELS.map((label, i) => {
+            const n = i + 1;
+            const on = d.step === n;
+            return (
+              <li
+                key={label}
+                className="flex items-center gap-2.5 sm:gap-3 min-w-0"
+                aria-current={on ? "step" : undefined}
+              >
+                <span className="step-dot flex-none" data-on={on} data-done={d.step > n}>
+                  {d.step > n ? "✓" : n}
+                </span>
+                {/* Phones only have room to name the step you're on. */}
+                <span
+                  className={`mono text-[10.5px] tracking-[.14em] uppercase whitespace-nowrap ${
+                    on ? "" : "hidden sm:inline text-[var(--mute)]"
+                  }`}
+                >
+                  {label}
+                </span>
+                {n < STEP_LABELS.length && (
+                  <span
+                    className="hidden sm:block w-5 h-px flex-none"
+                    style={{ background: "var(--line-strong)" }}
+                    aria-hidden
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
         {canceled && d.step === 3 && (
           <p
@@ -346,11 +366,12 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
         {d.step === 1 && (
           <div>
             <h2 className="text-[24px] m-0 mb-2 font-bold tracking-[-.01em]">
-              Where should it go?
+              Where should we deliver it?
             </h2>
             <p className="text-[var(--mute)] text-[14px] m-0 mb-5 leading-[1.55]">
-              Drop a pin on the exact spot you want the unit set down. Switch to satellite
-              to line it up with a pad, gate or trailer, then drag the pin to fine-tune.
+              Search for the address or nearest town, then drag the marker to the exact
+              spot for the unit. No address out there? Tap the map or use your location.
+              Satellite view helps line it up with a pad, gate or trailer.
             </p>
 
             <SitePinMap pin={pin} onPin={dropPin} />
@@ -365,7 +386,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
             >
               {!pin ? (
                 <span className="mono text-[11px] tracking-[.12em] uppercase text-[var(--mute)]">
-                  No pin yet · we deliver across {SERVICE_AREA_LABEL}
+                  No location yet · we deliver across {SERVICE_AREA_LABEL}
                 </span>
               ) : outOfArea ? (
                 <div className="text-[13px] leading-[1.55]">
@@ -373,7 +394,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                     That&apos;s outside our service area.
                   </span>{" "}
                   <span className="text-[var(--mute)]">
-                    We deliver across {SERVICE_AREA_LABEL} right now. Move the pin, or{" "}
+                    We deliver across {SERVICE_AREA_LABEL} right now. Move the marker, or{" "}
                     <Link href="/contact" className="text-[var(--paper)] underline">
                       tell us about your site
                     </Link>{" "}
@@ -382,7 +403,12 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <span className="num text-[14px] font-semibold">{formatCoords(pin)}</span>
+                  <span className="text-[14px] font-semibold">
+                    ✓ Delivery spot set{" "}
+                    <span className="num font-normal text-[var(--mute)] text-[12px] ml-1">
+                      {formatCoords(pin)}
+                    </span>
+                  </span>
                   <span className="mono text-[11px] tracking-[.12em] uppercase text-[var(--mute)]">
                     {place === undefined
                       ? "Locating…"
@@ -527,7 +553,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
                   className="ulink mono text-[11px] tracking-[.1em] uppercase text-[var(--mute)] mt-1"
                   onClick={() => goTo(1)}
                 >
-                  Move pin
+                  Change location
                 </button>
               </Row>
               {d.access.trim() && <Row k="Access">{d.access.trim()}</Row>}
@@ -636,7 +662,7 @@ export function RentFlow({ offer }: { offer: NewsletterOffer }) {
         <ul className="list-none p-0 m-0 mt-4 text-[14px] leading-[1.9] text-[var(--mute)]">
           <li>· Hybrid battery + generator power unit</li>
           <li>· Starlink Wi-Fi + power, ${RENT_MONTHLY_USD}/mo</li>
-          <li>· Delivered and set up on your pin</li>
+          <li>· Delivered and set up at your spot</li>
           <li>· Online within {ONLINE_WINDOW_LABEL} of payment</li>
         </ul>
 

@@ -36,7 +36,7 @@ export function FieldUnitNav() {
               {label}
             </a>
           ))}
-          <Link href="/plan" className="btn btn-cy text-[12px] h-auto px-4 py-2">
+          <Link href="/plan#order" className="btn btn-cy text-[12px] h-auto px-4 py-2">
             Get one · $299/mo
           </Link>
         </div>

@@ -473,7 +473,7 @@ export function PowerCalculator() {
 
             {result.units === 1 && result.verdict !== "r" ? (
               <Link
-                href="/plan"
+                href="/plan#order"
                 className="btn btn-cy w-full mt-5 justify-center h-auto py-4 text-[14px] text-center"
               >
                 Get one — online in 48–72 hours →

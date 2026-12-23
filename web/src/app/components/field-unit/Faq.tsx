@@ -17,7 +17,7 @@ const QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: "What does it cost, and how fast can I get one?",
-    a: "$299/mo + $150 one-time setup. Starlink Wi-Fi + power, $299/mo. $449 due today. Drop a pin where you want it and pay online; the unit is on your site and online within 48–72 hours. We deliver across Idaho, Oregon, Washington and Montana.",
+    a: "$299/mo + $150 one-time setup. Starlink Wi-Fi + power, $299/mo. $449 due today. Tell us where you want it and pay online; the unit is on your site and online within 48–72 hours. We deliver across Idaho, Oregon, Washington and Montana.",
   },
   {
     q: "Can you run my trailer's heat, a welder, or a saw all day?",

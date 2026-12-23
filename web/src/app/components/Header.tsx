@@ -47,7 +47,7 @@ export function Header() {
           >
             Contact
           </Link>
-          <Link href="/plan" className="btn btn-cy">
+          <Link href="/plan#order" className="btn btn-cy">
             GET ONE <span className="opacity-70">→</span>
           </Link>
           <button

@@ -15,7 +15,7 @@ const CHANNELS: ReadonlyArray<{ label: string; value: string; note: string }> = 
   {
     label: "Subscriptions",
     value: "Starlink Wi-Fi + power, $299/mo",
-    note: "Drop a pin and start online — or ask us anything first. Idaho, Oregon, Washington and Montana.",
+    note: "Get started online — or ask us anything first. Idaho, Oregon, Washington and Montana.",
   },
   {
     label: "Fuel service",
@@ -65,7 +65,7 @@ export default function ContactPage() {
             Questions about specs, a deployment, fuel service, or a unit you
             already have? Send a note and we&rsquo;ll get back to you. If you&rsquo;re
             ready to go, you can{" "}
-            <Link href="/plan" className="text-[var(--hi)] hover:underline">
+            <Link href="/plan#order" className="text-[var(--hi)] hover:underline">
               start a subscription online
             </Link>{" "}
             directly.

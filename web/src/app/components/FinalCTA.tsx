@@ -37,7 +37,7 @@ export function FinalCTA() {
           Power + Wi-Fi anywhere. $299/mo.
         </p>
         <div className="mt-14 flex flex-wrap justify-center items-center gap-4">
-          <Link href="/plan" className="btn btn-cy">
+          <Link href="/plan#order" className="btn btn-cy">
             GET ONE FOR $299/MO <span>→</span>
           </Link>
           <Link href="/contact" className="btn btn-ghost">

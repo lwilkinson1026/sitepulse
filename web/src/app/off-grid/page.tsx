@@ -235,7 +235,7 @@ export default function OffGridPage() {
             <Link href="/contact" className="btn btn-cy">
               TALK TO OUR TEAM <span>→</span>
             </Link>
-            <Link href="/plan" className="btn btn-ghost">
+            <Link href="/plan#order" className="btn btn-ghost">
               GET A SITEPULSE
             </Link>
           </div>

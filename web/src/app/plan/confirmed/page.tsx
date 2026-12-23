@@ -188,7 +188,7 @@ export default async function RentConfirmed({ searchParams }: Props) {
           <p className="mt-8 max-w-[620px] text-[17px] leading-[1.65] text-zinc-400">
             If you just paid, give it a minute and refresh this page. If you backed out of
             checkout, nothing was charged — you can{" "}
-            <Link href="/plan" className="text-[var(--hi)] hover:underline">
+            <Link href="/plan#order" className="text-[var(--hi)] hover:underline">
               pick up where you left off
             </Link>
             . Still stuck?{" "}

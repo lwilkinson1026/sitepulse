@@ -1,3 +1,4 @@
+import { AppShowcase } from "./components/AppShowcase";
 import { FieldReports } from "./components/FieldReports";
 import { FinalCTA } from "./components/FinalCTA";
 import { Footer } from "./components/Footer";
@@ -22,6 +23,7 @@ export default function Page() {
       <UseCases />
       <Specs />
       <FieldReports />
+      <AppShowcase />
       <RentalOffer />
       <FinalCTA />
       <NewsletterSection />
