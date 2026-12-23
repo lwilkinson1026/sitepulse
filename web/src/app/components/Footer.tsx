@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { newsletterOffer, offerHeadline } from "@/lib/newsletter";
+import { CtaLink } from "./CtaLink";
 import { NewsletterSignup } from "./NewsletterSignup";
 
 const LINKS: ReadonlyArray<readonly [string, string]> = [
@@ -37,15 +38,29 @@ export function Footer() {
         >
           <div className="display text-[20px] tracking-[.04em]">SITEPULSE</div>
           <nav className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-3">
-            {LINKS.map(([label, href]) => (
-              <Link
-                key={label}
-                href={href}
-                className="text-[14px] text-zinc-400 hover:text-white transition-colors"
-              >
-                {label}
-              </Link>
-            ))}
+            {LINKS.map(([label, href]) => {
+              const conversion = href.startsWith("/plan") || href === "/contact";
+              const className =
+                "text-[14px] text-zinc-400 hover:text-white transition-colors";
+              if (conversion) {
+                return (
+                  <CtaLink
+                    key={label}
+                    href={href}
+                    ctaLabel={label}
+                    ctaLocation="footer"
+                    className={className}
+                  >
+                    {label}
+                  </CtaLink>
+                );
+              }
+              return (
+                <Link key={label} href={href} className={className}>
+                  {label}
+                </Link>
+              );
+            })}
           </nav>
           <p className="mt-10 text-[13px] text-zinc-600">
             © 2026 Sitepulse Power, Inc. · Made in Coeur d&apos;Alene, Idaho

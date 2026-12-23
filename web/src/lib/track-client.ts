@@ -7,6 +7,12 @@ import {
 } from "./attribution-browser";
 import { toAnalyticsProps, type Attribution } from "./attribution";
 import {
+  ctaClickedProperties,
+  fieldNameFromEventTarget,
+  formStartedProperties,
+  PRODUCT_EVENTS,
+} from "./product-events";
+import {
   isTrackingDebug,
   PRODUCT,
   publicMetaPixelId,
@@ -90,7 +96,11 @@ async function posthog() {
         if (!posthogInited) {
           ph.init(key, {
             api_host: publicPosthogHost(),
-            autocapture: false,
+            // Click/tap autocapture + rage clicks. Pageviews stay manual so we
+            // keep a stable event_id for Meta Pixel / CAPI dedupe.
+            autocapture: true,
+            rageclick: true,
+            capture_exceptions: true,
             capture_pageview: false,
             capture_pageleave: true,
             persistence: "localStorage+cookie",
@@ -130,11 +140,68 @@ export async function identifyPerson(
 export async function captureEvent(
   eventName: string,
   properties: Record<string, unknown> = {},
+  options?: { transport?: "sendBeacon"; send_instantly?: boolean },
 ) {
   const ph = await posthog();
   if (!ph) return;
-  ph.capture(eventName, properties);
+  if (options) ph.capture(eventName, properties, options);
+  else ph.capture(eventName, properties);
   debug("posthog", eventName, properties);
+}
+
+function currentPathname(): string {
+  return typeof window !== "undefined" ? window.location.pathname : "/";
+}
+
+/** Conversion CTA click. Beacon so the event survives the navigation. */
+export function trackCtaClicked(input: {
+  cta_label: string;
+  cta_location: string;
+  href?: string;
+}) {
+  const properties = ctaClickedProperties({
+    ...input,
+    pathname: currentPathname(),
+  });
+  void captureEvent(PRODUCT_EVENTS.cta_clicked, properties, {
+    transport: "sendBeacon",
+    send_instantly: true,
+  });
+}
+
+let formStartedPath = "";
+const startedForms = new Set<string>();
+
+/**
+ * First focus/input on a form during this page visit. `first_field` is the
+ * control's name — never the typed value.
+ */
+export function trackFormStarted(formName: string, firstField: string) {
+  const pathname = currentPathname();
+  if (formStartedPath !== pathname) {
+    formStartedPath = pathname;
+    startedForms.clear();
+  }
+  if (startedForms.has(formName)) return;
+  startedForms.add(formName);
+  void captureEvent(
+    PRODUCT_EVENTS.form_started,
+    formStartedProperties({
+      form_name: formName,
+      first_field: firstField,
+      pathname,
+    }),
+  );
+}
+
+/** Use on a form's onFocus / onInput. Ignores honeypots and non-fields. */
+export function trackFormStartedFromEvent(
+  formName: string,
+  event: { target: EventTarget | null },
+) {
+  const field = fieldNameFromEventTarget(event.target);
+  if (!field) return;
+  trackFormStarted(formName, field);
 }
 
 function pixelParams(name: TrackEventName, opts: TrackOptions) {

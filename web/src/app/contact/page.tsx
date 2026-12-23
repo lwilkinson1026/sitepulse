@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { CtaLink } from "../components/CtaLink";
 import { Eyebrow } from "../components/Eyebrow";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
@@ -65,9 +65,9 @@ export default function ContactPage() {
             Questions about specs, a deployment, fuel service, or a unit you
             already have? Send a note and we&rsquo;ll get back to you. If you&rsquo;re
             ready to go, you can{" "}
-            <Link href="/plan#order" className="text-[var(--hi)] hover:underline">
+            <CtaLink href="/plan#order" ctaLabel="start a subscription online" ctaLocation="contact" className="text-[var(--hi)] hover:underline">
               start a subscription online
-            </Link>{" "}
+            </CtaLink>{" "}
             directly.
           </p>
 

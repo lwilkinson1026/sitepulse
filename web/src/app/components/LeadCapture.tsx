@@ -10,8 +10,9 @@ import {
   metaIdsForRequest,
   readStoredAttribution,
 } from "@/lib/attribution-browser";
-import { captureEvent, identifyPerson, track } from "@/lib/track-client";
+import { captureEvent, identifyPerson, track, trackFormStartedFromEvent } from "@/lib/track-client";
 import { newEventId } from "@/lib/tracking";
+import { CtaLink } from "./CtaLink";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -122,9 +123,14 @@ export function LeadCapture({ source }: { source: "landing" | "plan" }) {
             : `Thanks — a person will review ZIP ${zip || "you sent"} and reply.`}
         </p>
         {source === "landing" && (
-          <a href="/plan#order" className="btn btn-ghost mt-5 min-h-[44px]">
+          <CtaLink
+            href="/plan#order"
+            ctaLabel="Start a subscription"
+            ctaLocation="availability_success"
+            className="btn btn-ghost mt-5 min-h-[44px]"
+          >
             Start a subscription <span>→</span>
-          </a>
+          </CtaLink>
         )}
       </div>
     );
@@ -133,6 +139,8 @@ export function LeadCapture({ source }: { source: "landing" | "plan" }) {
   return (
     <form
       onSubmit={onSubmit}
+      onFocus={(e) => trackFormStartedFromEvent("availability", e)}
+      onInput={(e) => trackFormStartedFromEvent("availability", e)}
       className="border p-3 sm:p-6 bg-black/70"
       style={{ borderColor: "var(--line-strong)" }}
       id="availability"

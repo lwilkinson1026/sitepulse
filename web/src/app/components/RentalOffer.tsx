@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   DELIVERY_FEE_USD,
   DUE_TODAY_USD,
@@ -6,6 +5,7 @@ import {
   RENT_MONTHLY_USD,
   SERVICE_AREA_LABEL,
 } from "@/lib/rental";
+import { CtaLink } from "./CtaLink";
 
 const INCLUDED = [
   "Power station with Starlink Wi-Fi",
@@ -38,9 +38,9 @@ export function RentalOffer() {
           ))}
         </ul>
 
-        <Link href="/plan#order" className="btn btn-cy mt-10">
+        <CtaLink href="/plan#order" ctaLabel="Get started" ctaLocation="pricing" className="btn btn-cy mt-10">
           Get started <span>→</span>
-        </Link>
+        </CtaLink>
 
         <p className="mt-8 text-[14px] leading-[1.7] text-zinc-500">
           Plus a one-time ${DELIVERY_FEE_USD} setup, so ${DUE_TODAY_USD} today.
@@ -49,9 +49,9 @@ export function RentalOffer() {
         </p>
         <p className="mt-4 text-[14px] text-zinc-500">
           Rather not haul fuel?{" "}
-          <Link href="/contact" className="text-zinc-300 underline hover:text-white">
+          <CtaLink href="/contact" ctaLabel="We can keep it filled" ctaLocation="pricing" className="text-zinc-300 underline hover:text-white">
             We can keep it filled
-          </Link>
+          </CtaLink>
           .
         </p>
       </div>

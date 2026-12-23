@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { RENT_MONTHLY_USD } from "@/lib/rental";
 import { AmbientVideo } from "./AmbientVideo";
+import { CtaLink } from "./CtaLink";
 
 export function Hero() {
   return (
@@ -37,9 +37,9 @@ export function Hero() {
           A quiet power station with Starlink built in. ${RENT_MONTHLY_USD} a month,
           delivered and set up.
         </p>
-        <Link href="/plan#order" className="btn btn-cy mt-9">
+        <CtaLink href="/plan#order" ctaLabel="Get started" ctaLocation="hero" className="btn btn-cy mt-9">
           Get started <span>→</span>
-        </Link>
+        </CtaLink>
       </div>
     </section>
   );
