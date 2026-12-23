@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Reveal } from "./Reveal";
 
 const PLACES = [
   {
@@ -29,16 +30,18 @@ export function MadeFor() {
       style={{ borderColor: "var(--line)" }}
     >
       <div className="max-w-[1200px] mx-auto px-6 sm:px-8 text-center">
-        <h2
-          className="display-x leading-[1.02]"
-          style={{ fontSize: "clamp(34px, 5.4vw, 68px)" }}
-        >
-          Made for off the grid.
-        </h2>
+        <Reveal>
+          <h2
+            className="display-x leading-[1.02]"
+            style={{ fontSize: "clamp(34px, 5.4vw, 68px)" }}
+          >
+            Made for off the grid.
+          </h2>
+        </Reveal>
 
         <div className="mt-14 sm:mt-20 grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-6">
-          {PLACES.map((p) => (
-            <div key={p.title}>
+          {PLACES.map((p, i) => (
+            <Reveal key={p.title} delay={i * 120}>
               <div className="relative aspect-[4/5] overflow-hidden">
                 <Image
                   src={p.src}
@@ -52,7 +55,7 @@ export function MadeFor() {
               <p className="mt-2 mx-auto max-w-[300px] text-[15px] leading-[1.6] text-zinc-400">
                 {p.copy}
               </p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>

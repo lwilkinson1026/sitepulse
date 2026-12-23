@@ -6,6 +6,7 @@ import {
   SERVICE_AREA_LABEL,
 } from "@/lib/rental";
 import { CtaLink } from "./CtaLink";
+import { Reveal } from "./Reveal";
 
 const INCLUDED = [
   "Power station with Starlink Wi-Fi",
@@ -21,16 +22,18 @@ export function RentalOffer() {
       style={{ borderColor: "var(--line)" }}
     >
       <div className="max-w-[720px] mx-auto px-6 sm:px-8 text-center">
-        <h2
-          className="display-x leading-[.95]"
-          style={{ fontSize: "clamp(56px, 10vw, 120px)" }}
-        >
-          ${RENT_MONTHLY_USD}
-          <span className="text-zinc-500 text-[.32em] tracking-normal font-semibold">
-            {" "}
-            / month
-          </span>
-        </h2>
+        <Reveal>
+          <h2
+            className="display-x leading-[.95]"
+            style={{ fontSize: "clamp(56px, 10vw, 120px)" }}
+          >
+            ${RENT_MONTHLY_USD}
+            <span className="text-zinc-500 text-[.32em] tracking-normal font-semibold">
+              {" "}
+              / month
+            </span>
+          </h2>
+        </Reveal>
 
         <ul className="list-none p-0 m-0 mt-10 space-y-3 text-[17px] text-zinc-300">
           {INCLUDED.map((line) => (
