@@ -6,6 +6,10 @@
  * Never call this with real test addresses on list 4 during development —
  * unit-test with a mocked fetch instead.
  *
+ * Callers must await `captureBrevoLead` / `upsertBrevoLead`. Fire-and-forget
+ * is unsafe on Vercel serverless: the isolate is frozen as soon as the HTTP
+ * response is sent, so an unawaited fetch is commonly never delivered.
+ *
  * Failures are swallowed: a down Brevo or a missing key must not fail the form
  * for the visitor. The API key is server-only and is never logged.
  */
@@ -15,6 +19,8 @@ export const BREVO_CONTACTS_URL = "https://api.brevo.com/v3/contacts";
 export const DEFAULT_BREVO_LEAD_LIST_ID = 4;
 /** Newsletter + field-guide — not the sales nurture list. */
 export const DEFAULT_BREVO_NEWSLETTER_LIST_ID = 7;
+/** Bound the wait so a hung Brevo never stalls the visitor response. */
+export const BREVO_UPSERT_TIMEOUT_MS = 8000;
 
 function parseListId(raw: string | undefined, fallback: number): number {
   const n = Number((raw ?? "").trim());
@@ -34,6 +40,7 @@ export function brevoNewsletterListId(): number {
 
 const USE_CASE_MAX = 500;
 const E164_MAX_DIGITS = 15;
+const ERROR_BODY_MAX = 300;
 
 export type BrevoLeadInput = {
   email: string;
@@ -58,6 +65,7 @@ export type BrevoContactBody = {
 export type UpsertBrevoLeadDeps = {
   apiKey?: string;
   fetchImpl?: typeof fetch;
+  timeoutMs?: number;
 };
 
 export function splitPersonName(name: string): {
@@ -113,6 +121,10 @@ export function buildBrevoContactBody(
   const leadSource = attr(lead.leadSource);
   const useCase = joinUseCase(lead.useCase);
 
+  // Only string attributes, and only keys Brevo accepts on this account:
+  // FIRSTNAME / LASTNAME / SMS are built-in; LEAD_SOURCE / USE_CASE are
+  // existing text attributes. Never send ZIP, numbers, or empty values —
+  // unknown types 400 the whole upsert.
   const attributes: Record<string, string> = {};
   if (firstName) attributes.FIRSTNAME = firstName;
   if (lastName) attributes.LASTNAME = lastName;
@@ -132,9 +144,48 @@ export function buildBrevoContactBody(
   };
 }
 
+function isTimeoutError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return err.name === "TimeoutError" || err.name === "AbortError";
+}
+
 /**
- * Create-or-update a Brevo contact on the given list. Never throws. Callers
- * should fire-and-forget (`captureBrevoLead`) so the visitor isn't blocked.
+ * Fetch with a hard deadline. Real `fetch` is aborted; a mock that ignores
+ * `signal` still loses the race so the serverless handler can finish.
+ * The timer is always cleared so a success path does not hold the isolate.
+ */
+export async function fetchWithBoundedTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`timed out after ${timeoutMs}ms`);
+      err.name = "TimeoutError";
+      reject(err);
+      controller.abort();
+    }, timeoutMs);
+  });
+  try {
+    const request = Promise.resolve(
+      fetchImpl(url, { ...init, signal: controller.signal }),
+    );
+    // If the timeout wins, aborting fetch may reject later — don't surface it.
+    void request.catch(() => undefined);
+    return await Promise.race([request, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Create-or-update a Brevo contact on the given list. Never throws. Routes
+ * must await this (or `captureBrevoLead`) so the request finishes before the
+ * serverless invocation exits.
  */
 export async function upsertBrevoLead(
   lead: BrevoLeadInput,
@@ -147,30 +198,49 @@ export async function upsertBrevoLead(
   }
 
   const body = buildBrevoContactBody(lead);
-  if (!body) return;
+  if (!body) {
+    if (lead.email.trim()) {
+      console.error("[brevo] skipping upsert — invalid list id", lead.listId);
+    }
+    return;
+  }
 
   const fetchImpl = deps.fetchImpl ?? fetch;
+  const timeoutMs = deps.timeoutMs ?? BREVO_UPSERT_TIMEOUT_MS;
   try {
-    const res = await fetchImpl(BREVO_CONTACTS_URL, {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "content-type": "application/json",
-        "api-key": apiKey,
+    const res = await fetchWithBoundedTimeout(
+      fetchImpl,
+      BREVO_CONTACTS_URL,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "api-key": apiKey,
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+      timeoutMs,
+    );
     if (!res.ok) {
-      const detail = (await res.text().catch(() => "")).slice(0, 300);
+      const detail = (await res.text().catch(() => "")).slice(0, ERROR_BODY_MAX);
       console.error("[brevo] upsert failed:", res.status, detail);
+      return;
     }
   } catch (err) {
+    if (isTimeoutError(err)) {
+      console.error(`[brevo] upsert timed out after ${timeoutMs}ms`);
+      return;
+    }
     const message = err instanceof Error ? err.message : "unknown error";
     console.error("[brevo] upsert failed:", message);
   }
 }
 
-/** Non-blocking wrapper used by form routes. */
-export function captureBrevoLead(lead: BrevoLeadInput): void {
-  void upsertBrevoLead(lead);
+/** Awaited wrapper used by form routes. Never throws. */
+export async function captureBrevoLead(
+  lead: BrevoLeadInput,
+  deps: UpsertBrevoLeadDeps = {},
+): Promise<void> {
+  await upsertBrevoLead(lead, deps);
 }

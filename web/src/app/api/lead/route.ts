@@ -29,7 +29,8 @@ export const runtime = "nodejs";
  * Availability lead from the landing-page /plan first-screen form.
  * Emails the team via Resend (or logs if unset), upserts into Brevo list 4
  * when an email is present, and fires Meta CAPI Lead with the browser event_id.
- * Brevo is fire-and-forget so a missing key or API error never fails the form.
+ * Brevo is awaited (bounded timeout) so Vercel does not freeze the fetch;
+ * a missing key or API error still never fails the form for the visitor.
  */
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -51,13 +52,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, in_service_area: false });
   }
 
-  captureBrevoLead({
-    email,
-    name,
-    phone,
-    leadSource: availabilityLeadSource(source),
-    listId: brevoLeadListId(),
-  });
+  // Phone-only leads have no Brevo email key; notifyTeam still records them.
+  if (email) {
+    await captureBrevoLead({
+      email,
+      name,
+      phone,
+      leadSource: availabilityLeadSource(source),
+      listId: brevoLeadListId(),
+    });
+  }
 
   const rec = body as Record<string, unknown>;
   const path = source === "plan" ? "/plan" : "/";

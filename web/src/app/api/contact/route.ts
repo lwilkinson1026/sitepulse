@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  captureBrevoLead({
+  await captureBrevoLead({
     email,
     name,
     leadSource: "contact",

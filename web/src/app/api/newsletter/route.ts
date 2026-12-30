@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  captureBrevoLead({
+  await captureBrevoLead({
     email,
     firstName,
     leadSource: "newsletter",
