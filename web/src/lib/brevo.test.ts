@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BREVO_CONTACTS_URL,
+  BREVO_UPSERT_TIMEOUT_MS,
   DEFAULT_BREVO_LEAD_LIST_ID,
   DEFAULT_BREVO_NEWSLETTER_LIST_ID,
   brevoLeadListId,
   brevoNewsletterListId,
   buildBrevoContactBody,
+  captureBrevoLead,
+  fetchWithBoundedTimeout,
   joinUseCase,
   splitPersonName,
   toBrevoSms,
@@ -195,12 +198,16 @@ test("upsertBrevoLead POSTs to /v3/contacts with updateEnabled and the given lis
   const headers = new Headers(calls[0].init.headers);
   assert.equal(headers.get("api-key"), "test-key");
   assert.equal(headers.get("content-type"), "application/json");
+  assert.equal(calls[0].init.signal instanceof AbortSignal, true);
   const payload = JSON.parse(String(calls[0].init.body));
   assert.equal(payload.updateEnabled, true);
   assert.deepEqual(payload.listIds, [4]);
   assert.equal(payload.email, "lead@example.com");
   assert.equal(payload.attributes.SMS, "+15095551234");
   assert.equal(payload.attributes.LEAD_SOURCE, "contact");
+  assert.equal(typeof payload.attributes.SMS, "string");
+  assert.equal(typeof payload.attributes.LEAD_SOURCE, "string");
+  assert.equal("ZIP" in payload.attributes, false);
 
   await upsertBrevoLead(
     {
@@ -250,6 +257,34 @@ test("upsertBrevoLead swallows HTTP and network errors", async () => {
   );
 });
 
+test("upsertBrevoLead logs non-2xx status and response body", async () => {
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  try {
+    await upsertBrevoLead(
+      { email: "a@b.com", leadSource: "contact", listId: 4 },
+      {
+        apiKey: "test-key",
+        fetchImpl: async () =>
+          new Response(
+            '{"code":"invalid_parameter","message":"Invalid attributes"}',
+            { status: 400 },
+          ),
+      },
+    );
+  } finally {
+    console.error = original;
+  }
+  const dumped = lines.join("\n");
+  assert.match(dumped, /\[brevo\] upsert failed:/);
+  assert.match(dumped, /400/);
+  assert.match(dumped, /invalid_parameter/);
+  assert.match(dumped, /Invalid attributes/);
+});
+
 test("upsertBrevoLead error logs never include the API key", async () => {
   const lines: string[] = [];
   const original = console.error;
@@ -269,5 +304,102 @@ test("upsertBrevoLead error logs never include the API key", async () => {
   }
   const dumped = lines.join("\n");
   assert.match(dumped, /\[brevo\] upsert failed/);
+  assert.match(dumped, /401/);
+  assert.match(dumped, /unauthorized/);
   assert.equal(dumped.includes("super-secret-key"), false);
+});
+
+test("captureBrevoLead awaits the upsert instead of fire-and-forget", async () => {
+  let finished = false;
+  const fetchImpl: typeof fetch = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    finished = true;
+    return new Response(null, { status: 204 });
+  };
+  await captureBrevoLead(
+    { email: "a@b.com", leadSource: "contact", listId: 4 },
+    { apiKey: "test-key", fetchImpl },
+  );
+  assert.equal(finished, true);
+});
+
+test("upsertBrevoLead aborts a hung request and logs the timeout", async () => {
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  const started = Date.now();
+  try {
+    await upsertBrevoLead(
+      { email: "a@b.com", leadSource: "contact", listId: 4 },
+      {
+        apiKey: "test-key",
+        timeoutMs: 40,
+        fetchImpl: () => new Promise(() => {}),
+      },
+    );
+  } finally {
+    console.error = original;
+  }
+  assert.equal(Date.now() - started < 1000, true);
+  const dumped = lines.join("\n");
+  assert.match(dumped, /\[brevo\] upsert timed out after 40ms/);
+  assert.equal(dumped.includes("test-key"), false);
+});
+
+test("fetchWithBoundedTimeout aborts the in-flight request", async () => {
+  let aborted = false;
+  await assert.rejects(
+    () =>
+      fetchWithBoundedTimeout(
+        (_url, init) =>
+          new Promise((_, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              aborted = true;
+              reject(new DOMException("The operation was aborted.", "AbortError"));
+            });
+          }),
+        BREVO_CONTACTS_URL,
+        { method: "POST" },
+        30,
+      ),
+    (err: unknown) => {
+      assert.equal(err instanceof Error, true);
+      if (err instanceof Error) {
+        assert.equal(err.name, "TimeoutError");
+      }
+      return true;
+    },
+  );
+  assert.equal(aborted, true);
+});
+
+test("default upsert timeout is 8 seconds", () => {
+  assert.equal(BREVO_UPSERT_TIMEOUT_MS, 8000);
+});
+
+test("upsertBrevoLead logs a missing API key without fetching", async () => {
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  let called = false;
+  try {
+    await upsertBrevoLead(
+      { email: "a@b.com", leadSource: "contact", listId: 4 },
+      {
+        apiKey: "  ",
+        fetchImpl: async () => {
+          called = true;
+          return new Response("");
+        },
+      },
+    );
+  } finally {
+    console.error = original;
+  }
+  assert.equal(called, false);
+  assert.match(lines.join("\n"), /BREVO_API_KEY is not set/);
 });
